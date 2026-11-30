@@ -30,3 +30,7 @@ Thumbs.db
 /addons/gs_net
 /addons/gs_profile
 /addons/gs_sql
+
+# Local addon symlinks for the suites; never committed.
+/addons/gs_combat
+/addons/gs_weapon
