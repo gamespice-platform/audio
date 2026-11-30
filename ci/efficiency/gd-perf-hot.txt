@@ -2,3 +2,4 @@
 # One fnmatch glob per line over tracked paths. Baseline: ci/efficiency/gd-perf.tsv.
 addons/gs_audio/runtime/*.gd
 addons/gs_audio/sink/*.gd
+cold+: ^(prewarm_pool|describe.*|from_.*|to_.*|specs|cvar_specs|set_cvar|validate.*|parse_.*|save.*|start.*|stop.*)$

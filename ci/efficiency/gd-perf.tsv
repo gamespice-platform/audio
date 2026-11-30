@@ -73,7 +73,6 @@ addons/gs_audio/runtime/gs_audio_manager.gd::_roll::dynamic_call	2
 addons/gs_audio/runtime/gs_audio_manager.gd::describe::untyped_array	1
 addons/gs_audio/runtime/gs_audio_manager.gd::shape::alloc	1
 addons/gs_audio/runtime/gs_audio_manager.gd::shape::untyped_array	1
-addons/gs_audio/runtime/gs_audio_manager.gd::stop_id::alloc	1
 addons/gs_audio/runtime/gs_audio_manager.gd::voice::alloc	1
 addons/gs_audio/runtime/gs_audio_manager.gd::voice::untyped_array	1
 addons/gs_audio/runtime/gs_audio_manager.gd::warm::alloc	2
@@ -185,9 +184,7 @@ addons/gs_audio/sink/gs_audio_sink_godot.gd::play::untyped_array	1
 addons/gs_audio/sink/gs_audio_sink_godot.gd::shape::dynamic_call	2
 addons/gs_audio/sink/gs_audio_sink_godot.gd::shape::untyped_array	1
 addons/gs_audio/sink/gs_audio_sink_godot.gd::sink_name::string_build	1
-addons/gs_audio/sink/gs_audio_sink_godot.gd::stop::dynamic_call	1
 addons/gs_audio/sink/gs_audio_sink_godot.gd::stop::untyped_array	1
-addons/gs_audio/sink/gs_audio_sink_godot.gd::stop_all::alloc	1
 addons/gs_audio/sink/gs_audio_sink_godot.gd::stream_at::alloc	1
 addons/gs_audio/sink/gs_audio_sink_godot.gd::usage::alloc	1
 addons/gs_audio/sink/gs_audio_sink_godot.gd::usage::untyped_array	1

@@ -127,6 +127,7 @@ func _process(delta: float) -> void:
 
 ## Files of shots queued by [method warm_shot], loaded a slice per frame.
 var _warm_paths: Array[String] = []
+var _warm_one: Array[String] = [""]
 ## Milliseconds of loading one frame may spend on [member _warm_paths].
 var warm_msec := 3.0
 
@@ -152,7 +153,8 @@ func _warm_slice() -> void:
 		return
 	var until := Time.get_ticks_usec() + int(warm_msec * 1000.0)
 	while not _warm_paths.is_empty() and Time.get_ticks_usec() < until:
-		var _n := manager.sink.warm([_warm_paths.pop_front()])
+		_warm_one[0] = _warm_paths.pop_front()
+		var _n := manager.sink.warm(_warm_one)
 
 
 ## Files still waiting to be loaded by [method warm_shot].
