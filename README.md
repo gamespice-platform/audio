@@ -1,4 +1,4 @@
-[![Audio - GameSpice addon](docs/banner.png)](https://moddingcommunity.com/a/52-gs-audio)
+[![Audio - GameSpice addon](https://raw.githubusercontent.com/gamespice-platform/audio/main/docs/banner.png)](https://moddingcommunity.com/a/52-gs-audio)
 
 Game audio for Godot 4.7+ that decides what is heard, how loud, how many sounds at once, and what happens when there is no sound card. Part of the [GameSpice](https://github.com/gamespice-platform) family. It needs only [GameSpice Core](https://github.com/gamespice-platform/core).
 
