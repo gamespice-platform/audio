@@ -55,9 +55,29 @@ A game sets `ambience.indoor_mood` (the mood to use under a roof) and calls `set
 
 A game adopts the layer in a few lines: the stock set (`stock/moods/`, eight moods, CC0, `moods/CREDITS.md`) loads by itself, and the director does the map to mood choice (document `"ambient"`, then `map_moods`, then `prefix_moods`, then the name vote, then `default_mood`), the `extra` merge, the roof, and the multiplication of the server's `GSAmbienceRules` (cvars `<prefix>_ambient*`, `bind_cvars`/`follow_cvars`) with the player's `ambient`, `ambient_volume` and `ambient_frequency` settings. The layer plays on the `Ambience` bus, so the master and ambience sliders and a mute reach it. See the class comment for the call sequence; game-fatal-contact and game-zombie-zone are the two users.
 
-## The whole game audio node (`GSGameAudio`, API 26)
+## The whole game audio node (`GSGameAudio`, API 26, 27)
 
-Hide-n-seek, murder-mystery and prop-hunt each built the same client node: a `GSAudioManager` over a catalogue, footsteps, beds, the director with a flat-bed fallback, roof zones from a map document, stand-in hooks (`on_toy`, `on_body`) and one-shot helpers. `GSGameAudio` is that node; a game extends it, fills its catalogue with `make_flat_def`/`make_placed_def`/`add_rows`, calls `setup_manager`, `setup_footsteps`, `setup_beds`, `setup_moods`, and keeps only its own cues. Streams load once (`cached_stream`, misses remembered), and `play_attached` plays a sound that follows a body (a taunt) from a pool of voices, so a busy round makes no new players. The selftest (`examples/audio_selftest.tscn`) covers it.
+Hide-n-seek, murder-mystery and prop-hunt each built the same client node: a `GSAudioManager` over a catalogue, footsteps, beds, the director with a flat-bed fallback, roof zones from a map document, stand-in hooks (`on_toy`, `on_body`) and one-shot helpers. `GSGameAudio` is that node; a game extends it, fills its catalogue with `make_flat_def`/`make_placed_def`/`add_rows`, calls `setup_manager`, `setup_footsteps`, `setup_beds`, `setup_moods`, and keeps only its own cues. Streams load once (`cached_stream`, misses remembered), and `play_attached` plays a sound that follows a body (a taunt) from a pool of voices, so a busy round makes no new players. A game with its own synthesised machinery (deathrun's traps, wipeout's rams) fills `GSAudioSynth.samples(seconds)`, turns it into a stream with `GSAudioSynth.wav`, and banks the streams with `bake_streams({id: stream})` (API 27), which does nothing headless. `setup_moods` with null rules keeps the director's defaults. The selftest (`examples/audio_selftest.tscn`) covers it.
+
+```gdscript
+extends GSGameAudio
+
+func setup() -> GSResult:
+	var res := setup_manager(sound_catalogue(), 24, 15.0, "hideseek audio")
+	if not res.ok:
+		return res
+	setup_footsteps(&"concrete")
+	setup_beds(&"amb_outdoor")
+	setup_moods(HsAmbience.DEFAULT_MOOD, HsAmbience.make_rules(), &"amb_outdoor")
+	ambient.prefix_moods = HsAmbience.PREFIX_MOODS
+	var sink := godot_sink()
+	if sink != null:
+		sink.bank = GSAudioSynth.bank(manager.catalogue, sound_recipes())
+		bake_streams(my_machinery())  # optional: id -> GSAudioSynth.wav(...) of the game's own synth
+	return GSResult.success(null)
+```
+
+Attached voices are pooled: a finished one is taken off its body and kept for the next, so a taunt costs no node allocation after the first few. Streams are loaded once per path.
 
 ## Birds and a louder bed belong to the map
 

@@ -312,10 +312,9 @@ func _looped(stream: AudioStream) -> AudioStream:
 	return out
 
 
-## How many sample frames a WAV holds, or 0 when that cannot be known from its bytes.
-##
-## Zero sends it to the restart fallback rather than guessing: a loop end past the data
-## reads past the buffer and one short of it clips the tail every lap.
+## How many sample frames a WAV holds, or 0 when that cannot be known from its bytes. Zero sends it to the
+## restart fallback rather than guessing: a loop end past the data reads past the buffer and one short of
+## it clips the tail every lap.
 static func _wav_frames(wav: AudioStreamWAV) -> int:
 	var channels := 2 if wav.stereo else 1
 	match wav.format:

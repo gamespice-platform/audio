@@ -176,6 +176,30 @@ static func bake(
 	return stream
 
 
+## [param samples] (-1..1, mono, at [constant RATE]) as a 16-bit [AudioStreamWAV]: what a game's own
+## hand-written synth (a trap's saw, a ram's thump) ends with, clipped rather than wrapped.
+static func wav(samples: PackedFloat32Array) -> AudioStreamWAV:
+	var data := PackedByteArray()
+	data.resize(samples.size() * 2)
+
+	for i in samples.size():
+		data.encode_s16(i * 2, int(clampf(samples[i], -1.0, 1.0) * 32767.0))
+
+	var stream := AudioStreamWAV.new()
+	stream.format = AudioStreamWAV.FORMAT_16_BITS
+	stream.mix_rate = RATE
+	stream.stereo = false
+	stream.data = data
+	return stream
+
+
+## A silent buffer [param seconds] long at [constant RATE], for a game's synth to fill and hand to [method wav].
+static func samples(seconds: float) -> PackedFloat32Array:
+	var out := PackedFloat32Array()
+	out.resize(maxi(0, int(RATE * seconds)))
+	return out
+
+
 ## Voice -> file stem under [code]stock/voices/[/code] (tools/make_voice_stock.py). Voices without one (SPAWN, PICKUP, CLICK, STEP, DENY) stay synthesised.
 const STOCK_VOICES := {
 	Voice.SHOT: "shot", Voice.SHOT_HEAVY: "shot_heavy", Voice.SHOT_TIGHT: "shot_tight", Voice.IMPACT: "impact",

@@ -51,10 +51,9 @@ signal music_changed(from_id: StringName, to_id: StringName)
 ## and a game that forgot it is the one that clipped in the first play test.
 @export var limit_master: bool = true
 
-## A whole-game nudge toward the loudness target, added to every voice's gain. Set from a
-## measurement (`addons/gs_audio/tools/loudness.sh`), never by ear. On the voices rather than
-## on the limiter's pre-gain because a web build in sample playback runs no bus effects, and a
-## trim there would reach every platform but the browser.
+## A whole-game nudge toward the loudness target, added to every voice's gain; set from a measurement
+## (`addons/gs_audio/tools/loudness.sh`), never by ear. On the voices, not the limiter's pre-gain: a web build in
+## sample playback runs no bus effects, so a trim there would reach every platform but the browser.
 @export_range(-24.0, 12.0, 0.1) var loudness_trim_db: float = 0.0
 
 ## The listener's position, for culling. A game sets this once a frame.

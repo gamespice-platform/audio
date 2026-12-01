@@ -12,8 +12,8 @@ extends "selftest/selftest_synth.gd"
 ## godot --headless --path . res://examples/audio_selftest.tscn
 ## [/codeblock]
 
-const SECTIONS := 28
-const CHECKS := 391
+const SECTIONS := 29
+const CHECKS := 395
 
 func _ready() -> void:
 	GSLog.set_level(GSLog.Level.ERROR)
@@ -53,6 +53,7 @@ func _run() -> void:
 	_test_hurt_sound()
 	_test_voice_queue()
 	await _test_game_audio()
+	await _test_game_audio_bake()
 	_test_nothing_kept_alive_at_exit()
 
 	_line("")
@@ -718,3 +719,32 @@ func _test_game_audio() -> void:
 	ga.queue_free()
 	await get_tree().process_frame
 	_check(not is_instance_valid(v3), "idle pooled voices are freed with the node")
+
+
+func _test_game_audio_bake() -> void:
+	_section("GSGameAudio: a game's own synth banked by id and path")
+	var ga := GSGameAudio.new()
+	add_child(ga)
+	var cat := GSAudioCatalogue.new()
+	cat.add(GSGameAudio.make_placed_def(&"thud", "res://fixtures", 30.0, 5.0, 4, 40, 1.0, 1.0))
+	var _null_sink := ga.setup_manager(cat, 4, 0.0, "selftest no device", GSAudioSinkNull.new(4))
+	var no_bake: Dictionary[StringName, AudioStream] = {&"click": GSAudioSynth.wav(GSAudioSynth.samples(0.1))}
+	_check(ga.bake_streams(no_bake) == 0, "nothing is baked without a device sink")
+	var buf := GSAudioSynth.samples(0.5)
+	buf[0] = 2.0
+	buf[1] = -0.5
+	var made := GSAudioSynth.wav(buf)
+	_check(buf.size() == int(GSAudioSynth.RATE * 0.5) and made.data.size() == buf.size() * 2 and made.mix_rate == GSAudioSynth.RATE
+		and made.data.decode_s16(0) == 32767 and made.data.decode_s16(2) == -16383, "a game's samples become a clipped 16-bit stream")
+	var sink_host := GSGameAudio.new()
+	add_child(sink_host)
+	var _r := sink_host.setup_manager(cat, 4, 0.0, "selftest bake", GSAudioSinkGodot.new(sink_host, 4))
+	var to_bake: Dictionary[StringName, AudioStream] = {&"thud": made}
+	_check(sink_host.bake_streams(to_bake) == 1 and sink_host.godot_sink().bank.get(&"thud") == made
+		and sink_host.godot_sink().bank.get("res://fixtures/thud.ogg") == made, "a made stream is banked by id and by its def's path")
+	var _b := sink_host.setup_beds(&"amb_wind")
+	var dir := sink_host.setup_moods(&"outdoor_night", null)
+	_check(dir.rules != null, "null rules keep the director's own")
+	sink_host.queue_free()
+	ga.queue_free()
+	await get_tree().process_frame

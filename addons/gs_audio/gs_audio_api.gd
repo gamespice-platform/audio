@@ -39,5 +39,6 @@ extends RefCounted
 # 24: GSAudioManager.prewarm_pool(kinds, per_frame) and GSAudioSink.prewarm_players: create the sink's idle players ahead of the first sounds, a few a frame.
 # 25: GSShotPlayer.warm_shot(shot) and warm_pending(): load and decode a shot's layer files a few ms a frame before its first fire.
 # 26: GSGameAudio, the audio node a game's client builds (manager, footsteps, beds, moods, stand-ins, roof zones from a map doc), its def builders and pooled attached voices with a stream cache.
-const LEVEL := 26
+# 27: GSAudioSynth.wav(samples) and samples(seconds) for a game's own synth; GSGameAudio.bake_streams(made) banks made streams by id and path; setup_moods takes null rules.
+const LEVEL := 27
 const OLDEST := 1

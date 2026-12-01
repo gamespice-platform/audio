@@ -1,31 +1,9 @@
 class_name GSGameAudio
 extends Node
 
-## The audio node every Zee game's client builds and then repeats word for word: a
-## [GSAudioManager] over the game's catalogue, footsteps for every body, the map's bed with
-## indoor zones under its roofs, the shared mood director, the synthesised stand-ins baked
-## only on a real sink, and the attached voices (a taunt follows the hider who made it).
-##
-## A game extends this, names its own ids in its catalogue and keeps its own `on_*` cues; the
-## scaffolding and the def builders live here once. Never on a server, never deciding anything.
-##
-## [codeblock]
-## func setup() -> GSResult:
-##     var res := setup_manager(sound_catalogue(), 24, 15.0, "hideseek audio")
-##     if not res.ok:
-##         return res
-##     setup_footsteps(&"concrete")
-##     setup_beds(&"amb_outdoor")
-##     setup_moods(HsAmbience.DEFAULT_MOOD, HsAmbience.make_rules(), &"amb_outdoor")
-##     ambient.prefix_moods = HsAmbience.PREFIX_MOODS
-##     var sink := godot_sink()
-##     if sink != null:
-##         sink.bank = GSAudioSynth.bank(manager.catalogue, sound_recipes())
-##     return GSResult.success(null)
-## [/codeblock]
-##
-## Attached voices are pooled: a finished one is taken off its body and kept for the next,
-## so a taunt costs no node allocation after the first few. Streams are loaded once per path.
+## The client audio node every Zee game repeated: a manager over the game's catalogue, footsteps, beds,
+## moods, stand-ins baked only on a real sink, roof zones and pooled attached voices (a taunt). A game
+## extends it and keeps only its ids and `on_*` cues; docs/ambience.md shows the setup. Never on a server.
 
 const GAME_AUDIO_CHANNEL := "gs.audio.game"
 
@@ -81,10 +59,9 @@ static func make_placed_def(
 	return def
 
 
-## Adds a stock row set as placed defs: gs-props' `GSPropBodySounds.rows()`, gs-player-char's
-## `GSPlayerDeathSounds.rows()` or any rows of `{id, path, variants, gain_db, cooldown_ms,
-## pitch_min, pitch_max}` (plus `distance` when [param max_distance] is 0 or less: each row
-## then carries as far as it says). Returns how many were added.
+## Adds a row set as placed defs (`GSPropBodySounds.rows()`, `GSPlayerDeathSounds.rows()`, or rows of
+## `{id, path, variants, gain_db, cooldown_ms, pitch_min, pitch_max}`; with [param max_distance] 0 or
+## less each row's own `distance` is its reach). Returns how many were added.
 static func add_rows(
 	c: GSAudioCatalogue, rows: Array[Dictionary], max_distance: float, unit_size: float, concurrent: int, priority: int
 ) -> int:
@@ -146,9 +123,9 @@ func setup_beds(fallback_bed: StringName) -> GSAudioAmbience:
 	return ambience
 
 
-## The mood director over the beds, following the settings. When no mood set loaded and
-## [param bed_without_moods] is given, that bed plays instead. A game's map-prefix moods go on
-## [member ambient] afterwards (`ambient.prefix_moods = ...`): they are read per map, not here.
+## The mood director over the beds, following the settings (null [param rules] keeps its defaults);
+## [param bed_without_moods] plays when no mood set loaded. Map-prefix moods go on [member ambient]
+## afterwards (`ambient.prefix_moods = ...`): they are read per map, not here.
 func setup_moods(
 	default_mood: StringName, rules: GSAmbienceRules, bed_without_moods: StringName = &""
 ) -> GSAmbienceDirector:
@@ -156,7 +133,8 @@ func setup_moods(
 	ambient.name = "Ambient"
 	ambient.manager = manager
 	ambient.default_mood = default_mood
-	ambient.rules = rules
+	if rules != null:
+		ambient.rules = rules
 	ambient.beds = ambience
 	add_child(ambient)
 	var _moods := ambient.setup()
@@ -171,6 +149,21 @@ func setup_moods(
 ## there is one, since a headless process has nothing to bake for.
 func godot_sink() -> GSAudioSinkGodot:
 	return null if manager == null else manager.sink as GSAudioSinkGodot
+
+
+## Puts a game's own made streams (id -> AudioStream) into the device sink's bank under both the
+## id and its def's path, so a cue and a path lookup both find them. Returns how many went in;
+## 0 without a real sink, where there is nothing to bake for.
+func bake_streams(made: Dictionary[StringName, AudioStream]) -> int:
+	var sink := godot_sink()
+	if sink == null:
+		return 0
+	for id: StringName in made:
+		sink.bank[id] = made[id]
+		var def := manager.catalogue.find(id)
+		if def != null and not def.path.is_empty():
+			sink.bank[def.path] = made[id]
+	return made.size()
 
 
 ## Whether a mood set is driving the beds (then the map's own bed and zones stay out).
