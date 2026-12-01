@@ -38,5 +38,6 @@ extends RefCounted
 # 23: GSAudioPcm.warm, GSAudioSinkGodot.warm_streams, GSAudioSink.warm and GSAudioManager.warm(ids): load and decode the files behind ids before their first play, a slice per frame, nothing dropped.
 # 24: GSAudioManager.prewarm_pool(kinds, per_frame) and GSAudioSink.prewarm_players: create the sink's idle players ahead of the first sounds, a few a frame.
 # 25: GSShotPlayer.warm_shot(shot) and warm_pending(): load and decode a shot's layer files a few ms a frame before its first fire.
-const LEVEL := 25
+# 26: GSGameAudio, the audio node a game's client builds (manager, footsteps, beds, moods, stand-ins, roof zones from a map doc), its def builders and pooled attached voices with a stream cache.
+const LEVEL := 26
 const OLDEST := 1

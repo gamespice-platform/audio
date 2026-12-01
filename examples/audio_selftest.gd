@@ -12,8 +12,8 @@ extends "selftest/selftest_synth.gd"
 ## godot --headless --path . res://examples/audio_selftest.tscn
 ## [/codeblock]
 
-const SECTIONS := 27
-const CHECKS := 370
+const SECTIONS := 28
+const CHECKS := 391
 
 func _ready() -> void:
 	GSLog.set_level(GSLog.Level.ERROR)
@@ -52,6 +52,7 @@ func _run() -> void:
 	await _test_warm()
 	_test_hurt_sound()
 	_test_voice_queue()
+	await _test_game_audio()
 	_test_nothing_kept_alive_at_exit()
 
 	_line("")
@@ -640,3 +641,80 @@ func _test_shaping_godot_sink() -> void:
 		"a stolen voice's handle no longer reaches the player another sound was given"
 	)
 	host.queue_free()
+
+
+func _test_game_audio() -> void:
+	_section("GSGameAudio: a game's audio scaffolding, def builders, roof zones and pooled attached voices")
+	var flat := GSGameAudio.make_flat_def(&"ui_click", "res://sounds", &"UI", 2, 80)
+	_check(flat.path == "res://sounds/ui_click.ogg" and flat.bus == &"UI" and flat.max_concurrent == 2 and flat.priority == 80,
+		"a flat def is named by its id under the game's sound dir")
+	var placed := GSGameAudio.make_placed_def(&"bang", "res://s", 40.0, 6.0, 3, 50, 0.9, 1.1)
+	_check(placed.kind == GSAudioDef.Kind.POSITIONAL_3D and placed.bus == &"SFX" and placed.max_distance == 40.0
+		and placed.unit_size == 6.0 and placed.pitch_min == 0.9 and placed.pitch_max == 1.1, "a placed def is 3D on the SFX bus")
+	var cat := GSAudioCatalogue.new()
+	cat.add(GSGameAudio.make_flat_def(&"click", "res://fixtures", &"UI", 2, 80))
+	cat.add(GSGameAudio.make_placed_def(&"thud", "res://fixtures", 30.0, 5.0, 4, 40, 1.0, 1.0))
+	var rows: Array[Dictionary] = [
+		{"id": "toy_a", "path": "res://t/a.ogg", "variants": ["res://t/a2.ogg"], "gain_db": -3.0, "cooldown_ms": 120,
+			"pitch_min": 0.95, "pitch_max": 1.05, "distance": 22.0},
+	]
+	_check(GSGameAudio.add_rows(cat, rows, 0.0, 6.0, 4, 40) == 1, "a row set is added as placed defs")
+	var toy := cat.find(&"toy_a")
+	_check(toy != null and toy.max_distance == 22.0 and toy.path == "res://t/a.ogg" and toy.variants.size() == 1
+		and toy.cooldown_ms == 120 and toy.gain_db == -3.0, "each row carries as far as it says, with its own files")
+	var cat2 := GSAudioCatalogue.new()
+	var _n := GSGameAudio.add_rows(cat2, rows, 45.0, 8.0, 3, 50)
+	_check(cat2.find(&"toy_a").max_distance == 45.0, "a fixed reach overrides the row's")
+
+	var ga := GSGameAudio.new()
+	add_child(ga)
+	var res := ga.setup_manager(cat, 6, 4.0, "selftest audio", GSAudioSinkNull.new(6))
+	_check(res.ok and ga.manager != null and ga.manager.loudness_trim_db == 4.0 and not ga.manager.register_as_service,
+		"the manager is built unpublished with the game's trim")
+	ga.setup_footsteps(&"grass")
+	ga.setup_beds(&"amb_wind")
+	_check(ga.steps.default_surface == &"grass" and ga.ambience.fallback_bed == &"amb_wind", "footsteps and beds take the game's defaults")
+	_check(ga.godot_sink() == null, "no device sink to bake stand-ins into without a real device")
+	var doc := {"surface": "dirt", "boxes": [
+		{"mat": "roof", "at": [0, 10, 0], "size": [8, 2, 6]},
+		{"mat": "ceiling", "at": [20, 5, 0], "size": [4, 1, 4]},
+		{"mat": "concrete", "at": [0, 0, 0], "size": [50, 1, 50]},
+	]}
+	ga.on_map_document(&"m", doc, &"amb_outdoor", &"concrete")
+	_check(ga.steps.default_surface == &"dirt" and ga.ambience.zone_count() == 2, "a map doc sets the ground and a zone under each roof")
+	_check(ga.build_roof_zones(doc, PackedStringArray(["concrete"]), &"amb_indoor") == 1 and ga.ambience.zone_count() == 1,
+		"the zones are replaced, by the game's roof materials")
+	_check(ga.play_flat(&"click") and ga.play_at_point(&"thud", Vector3(1, 0, 1)), "known ids play")
+	_check(not ga.play_flat(&"nope"), "an unknown id reports nothing started")
+	ga.listen_from(Vector3(3, 2, 1))
+	_check(ga.manager.listener_position == Vector3(3, 2, 1), "the ears follow")
+
+	var path := "res://addons/gs_audio/stock/ambience/amb_cave.ogg"
+	var s1 := ga.cached_stream(path)
+	_check(s1 != null and ga.cached_stream(path) == s1, "a stream is loaded once and reused")
+	_check(ga.cached_stream("res://nowhere/missing.ogg") == null and ga.describe_base()["streams_loaded"] == 2,
+		"a missing stream is null and remembered")
+
+	var body := Node3D.new()
+	add_child(body)
+	var v1 := ga.play_attached(body, s1, 30.0, 5.4, Vector3(0, 0.6, 0), &"SFX", &"Taunt")
+	_check(v1 != null and v1.get_parent() == body and v1.position == Vector3(0, 0.6, 0) and v1.max_distance == 30.0,
+		"an attached voice follows its body")
+	_check(ga.play_attached(null, s1, 30.0, 5.4) == null and ga.play_attached(body, null, 30.0, 5.4) == null,
+		"nothing to attach to or play gives no voice")
+	v1.stop()
+	ga._park_voice(v1)
+	_check(v1.get_parent() == null and ga.attached_counts() == Vector2i(1, 1), "a finished voice leaves its body for the pool")
+	var v2 := ga.play_attached(body, s1, 20.0, 3.6)
+	_check(v2 == v1 and ga.attached_counts() == Vector2i(0, 1) and v2.max_distance == 20.0, "the next voice is the pooled one, reset")
+	body.free()
+	var other := Node3D.new()
+	add_child(other)
+	var v3 := ga.play_attached(other, s1, 10.0, 1.8)
+	_check(v3 != null and ga.attached_counts() == Vector2i(0, 1), "a voice freed with its body is forgotten")
+	v3.stop()
+	ga._park_voice(v3)
+	other.free()
+	ga.queue_free()
+	await get_tree().process_frame
+	_check(not is_instance_valid(v3), "idle pooled voices are freed with the node")
