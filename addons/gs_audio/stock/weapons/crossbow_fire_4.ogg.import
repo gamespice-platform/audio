@@ -3,12 +3,12 @@
 importer="oggvorbisstr"
 type="AudioStreamOggVorbis"
 uid="uid://leq46htrlx8b"
-path="res://.godot/imported/crossbow_fire_4.ogg-88af1d46e4a34b8391e551415c4d48c6.oggvorbisstr"
+path="res://.godot/imported/crossbow_fire_4.ogg-b6f08bb80957991c08f36b6c907ef497.oggvorbisstr"
 
 [deps]
 
 source_file="res://addons/gs_audio/stock/weapons/crossbow_fire_4.ogg"
-dest_files=["res://.godot/imported/crossbow_fire_4.ogg-88af1d46e4a34b8391e551415c4d48c6.oggvorbisstr"]
+dest_files=["res://.godot/imported/crossbow_fire_4.ogg-b6f08bb80957991c08f36b6c907ef497.oggvorbisstr"]
 
 [params]
 

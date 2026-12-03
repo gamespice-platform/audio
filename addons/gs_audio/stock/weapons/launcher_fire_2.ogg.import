@@ -3,12 +3,12 @@
 importer="oggvorbisstr"
 type="AudioStreamOggVorbis"
 uid="uid://wxvi05guvphq"
-path="res://.godot/imported/launcher_fire_2.ogg-cb3e9804940366b24baf6bc765fa8efa.oggvorbisstr"
+path="res://.godot/imported/launcher_fire_2.ogg-052c3a4de61492a6b7d0fcc9503892a4.oggvorbisstr"
 
 [deps]
 
 source_file="res://addons/gs_audio/stock/weapons/launcher_fire_2.ogg"
-dest_files=["res://.godot/imported/launcher_fire_2.ogg-cb3e9804940366b24baf6bc765fa8efa.oggvorbisstr"]
+dest_files=["res://.godot/imported/launcher_fire_2.ogg-052c3a4de61492a6b7d0fcc9503892a4.oggvorbisstr"]
 
 [params]
 

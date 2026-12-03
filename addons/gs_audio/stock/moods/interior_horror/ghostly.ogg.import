@@ -3,12 +3,12 @@
 importer="oggvorbisstr"
 type="AudioStreamOggVorbis"
 uid="uid://c0xp5ne03o5dy"
-path="res://.godot/imported/ghostly.ogg-278a16b6962f2020ddc960aee9f42282.oggvorbisstr"
+path="res://.godot/imported/ghostly.ogg-3f62abfe36dce52359e8f8a9587200e8.oggvorbisstr"
 
 [deps]
 
 source_file="res://addons/gs_audio/stock/moods/interior_horror/ghostly.ogg"
-dest_files=["res://.godot/imported/ghostly.ogg-278a16b6962f2020ddc960aee9f42282.oggvorbisstr"]
+dest_files=["res://.godot/imported/ghostly.ogg-3f62abfe36dce52359e8f8a9587200e8.oggvorbisstr"]
 
 [params]
 

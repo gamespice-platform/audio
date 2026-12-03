@@ -3,12 +3,12 @@
 importer="oggvorbisstr"
 type="AudioStreamOggVorbis"
 uid="uid://dckmpq56weqrv"
-path="res://.godot/imported/surf_glide.ogg-9c69a200c7dc44b6fc4e09426947cb5b.oggvorbisstr"
+path="res://.godot/imported/surf_glide.ogg-f26eba3fd87ef7dcbaf0766688ffe3b2.oggvorbisstr"
 
 [deps]
 
 source_file="res://addons/gs_audio/stock/surf/surf_glide.ogg"
-dest_files=["res://.godot/imported/surf_glide.ogg-9c69a200c7dc44b6fc4e09426947cb5b.oggvorbisstr"]
+dest_files=["res://.godot/imported/surf_glide.ogg-f26eba3fd87ef7dcbaf0766688ffe3b2.oggvorbisstr"]
 
 [params]
 

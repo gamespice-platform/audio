@@ -3,12 +3,12 @@
 importer="oggvorbisstr"
 type="AudioStreamOggVorbis"
 uid="uid://bdyqtg12y4ybr"
-path="res://.godot/imported/arrow_pass_0.ogg-f5b662dd2d2290801ebeb63ae5985a8b.oggvorbisstr"
+path="res://.godot/imported/arrow_pass_0.ogg-0b7a1f6e028de30c5655b8a6f20b2b5b.oggvorbisstr"
 
 [deps]
 
 source_file="res://addons/gs_audio/stock/weapons/arrow_pass_0.ogg"
-dest_files=["res://.godot/imported/arrow_pass_0.ogg-f5b662dd2d2290801ebeb63ae5985a8b.oggvorbisstr"]
+dest_files=["res://.godot/imported/arrow_pass_0.ogg-0b7a1f6e028de30c5655b8a6f20b2b5b.oggvorbisstr"]
 
 [params]
 

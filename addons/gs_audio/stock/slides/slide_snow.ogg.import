@@ -3,12 +3,12 @@
 importer="oggvorbisstr"
 type="AudioStreamOggVorbis"
 uid="uid://bd8nwmnn70j52"
-path="res://.godot/imported/slide_snow.ogg-78230da7d0e468f2fd49b654051b2f7a.oggvorbisstr"
+path="res://.godot/imported/slide_snow.ogg-867661b29d35251bb17b7b1875f6673c.oggvorbisstr"
 
 [deps]
 
 source_file="res://addons/gs_audio/stock/slides/slide_snow.ogg"
-dest_files=["res://.godot/imported/slide_snow.ogg-78230da7d0e468f2fd49b654051b2f7a.oggvorbisstr"]
+dest_files=["res://.godot/imported/slide_snow.ogg-867661b29d35251bb17b7b1875f6673c.oggvorbisstr"]
 
 [params]
 

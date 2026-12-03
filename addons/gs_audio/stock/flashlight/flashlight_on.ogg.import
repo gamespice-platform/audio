@@ -3,12 +3,12 @@
 importer="oggvorbisstr"
 type="AudioStreamOggVorbis"
 uid="uid://lq0pkvl2akv3"
-path="res://.godot/imported/flashlight_on.ogg-d39f4bda7e24a8326ee4985b5084508d.oggvorbisstr"
+path="res://.godot/imported/flashlight_on.ogg-4fe37f1d244d4eeb20baa00c896ae8d9.oggvorbisstr"
 
 [deps]
 
 source_file="res://addons/gs_audio/stock/flashlight/flashlight_on.ogg"
-dest_files=["res://.godot/imported/flashlight_on.ogg-d39f4bda7e24a8326ee4985b5084508d.oggvorbisstr"]
+dest_files=["res://.godot/imported/flashlight_on.ogg-4fe37f1d244d4eeb20baa00c896ae8d9.oggvorbisstr"]
 
 [params]
 

@@ -3,12 +3,12 @@
 importer="oggvorbisstr"
 type="AudioStreamOggVorbis"
 uid="uid://upysqikclbxj"
-path="res://.godot/imported/marksman_fire_2.ogg-0b80b70619f705d02f4e33521d805522.oggvorbisstr"
+path="res://.godot/imported/marksman_fire_2.ogg-21a9aa4d5be18c202f7dc7faac700928.oggvorbisstr"
 
 [deps]
 
 source_file="res://addons/gs_audio/stock/weapons/marksman_fire_2.ogg"
-dest_files=["res://.godot/imported/marksman_fire_2.ogg-0b80b70619f705d02f4e33521d805522.oggvorbisstr"]
+dest_files=["res://.godot/imported/marksman_fire_2.ogg-21a9aa4d5be18c202f7dc7faac700928.oggvorbisstr"]
 
 [params]
 

@@ -3,12 +3,12 @@
 importer="oggvorbisstr"
 type="AudioStreamOggVorbis"
 uid="uid://qdbv282ksdfy"
-path="res://.godot/imported/target_lost.ogg-72f8b1ea3e204f146d999d4c4836b00c.oggvorbisstr"
+path="res://.godot/imported/target_lost.ogg-c2439b80c2a56ff9da6d3a35889557b0.oggvorbisstr"
 
 [deps]
 
 source_file="res://addons/gs_audio/stock/announcer/target_lost.ogg"
-dest_files=["res://.godot/imported/target_lost.ogg-72f8b1ea3e204f146d999d4c4836b00c.oggvorbisstr"]
+dest_files=["res://.godot/imported/target_lost.ogg-c2439b80c2a56ff9da6d3a35889557b0.oggvorbisstr"]
 
 [params]
 

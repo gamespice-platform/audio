@@ -3,12 +3,12 @@
 importer="oggvorbisstr"
 type="AudioStreamOggVorbis"
 uid="uid://h3nw87yj1vtx"
-path="res://.godot/imported/storm.ogg-bc1cee3eefba4e8e53082bde560b34f7.oggvorbisstr"
+path="res://.godot/imported/storm.ogg-e6c342689b8cf28e4d5cb381bde1b282.oggvorbisstr"
 
 [deps]
 
 source_file="res://addons/gs_audio/stock/moods/city_ruins/storm.ogg"
-dest_files=["res://.godot/imported/storm.ogg-bc1cee3eefba4e8e53082bde560b34f7.oggvorbisstr"]
+dest_files=["res://.godot/imported/storm.ogg-e6c342689b8cf28e4d5cb381bde1b282.oggvorbisstr"]
 
 [params]
 

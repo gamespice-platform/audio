@@ -3,12 +3,12 @@
 importer="oggvorbisstr"
 type="AudioStreamOggVorbis"
 uid="uid://dr5nw337olfog"
-path="res://.godot/imported/body_0.ogg-da0c447fbdae87c40cf1c7bb481938d8.oggvorbisstr"
+path="res://.godot/imported/body_0.ogg-62c783b05eb2477bda3c2718e253514a.oggvorbisstr"
 
 [deps]
 
 source_file="res://addons/gs_audio/stock/shots/beam/body_0.ogg"
-dest_files=["res://.godot/imported/body_0.ogg-da0c447fbdae87c40cf1c7bb481938d8.oggvorbisstr"]
+dest_files=["res://.godot/imported/body_0.ogg-62c783b05eb2477bda3c2718e253514a.oggvorbisstr"]
 
 [params]
 

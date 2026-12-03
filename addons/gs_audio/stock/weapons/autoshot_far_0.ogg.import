@@ -3,12 +3,12 @@
 importer="oggvorbisstr"
 type="AudioStreamOggVorbis"
 uid="uid://bpsboel1bdwj8"
-path="res://.godot/imported/autoshot_far_0.ogg-64b29163aa76224fbd4e3154ba675dbd.oggvorbisstr"
+path="res://.godot/imported/autoshot_far_0.ogg-1fa621be7de77b9c49b4ea5035056d4f.oggvorbisstr"
 
 [deps]
 
 source_file="res://addons/gs_audio/stock/weapons/autoshot_far_0.ogg"
-dest_files=["res://.godot/imported/autoshot_far_0.ogg-64b29163aa76224fbd4e3154ba675dbd.oggvorbisstr"]
+dest_files=["res://.godot/imported/autoshot_far_0.ogg-1fa621be7de77b9c49b4ea5035056d4f.oggvorbisstr"]
 
 [params]
 

@@ -3,12 +3,12 @@
 importer="oggvorbisstr"
 type="AudioStreamOggVorbis"
 uid="uid://65ql8wlqa7jg"
-path="res://.godot/imported/pluck.ogg-f715cf0c974e5d009fbaab33eb9d938b.oggvorbisstr"
+path="res://.godot/imported/pluck.ogg-234d925e7c527eff1fd1b13325375efd.oggvorbisstr"
 
 [deps]
 
 source_file="res://addons/gs_audio/stock/interface/pluck.ogg"
-dest_files=["res://.godot/imported/pluck.ogg-f715cf0c974e5d009fbaab33eb9d938b.oggvorbisstr"]
+dest_files=["res://.godot/imported/pluck.ogg-234d925e7c527eff1fd1b13325375efd.oggvorbisstr"]
 
 [params]
 

@@ -3,12 +3,12 @@
 importer="oggvorbisstr"
 type="AudioStreamOggVorbis"
 uid="uid://c5ccnusvrxoxo"
-path="res://.godot/imported/creak_b.ogg-8d452ebcab65381709c4184ef5840d32.oggvorbisstr"
+path="res://.godot/imported/creak_b.ogg-9ecd8406b9c47902b1889c7e64c06381.oggvorbisstr"
 
 [deps]
 
 source_file="res://addons/gs_audio/stock/moods/indoor_hall/creak_b.ogg"
-dest_files=["res://.godot/imported/creak_b.ogg-8d452ebcab65381709c4184ef5840d32.oggvorbisstr"]
+dest_files=["res://.godot/imported/creak_b.ogg-9ecd8406b9c47902b1889c7e64c06381.oggvorbisstr"]
 
 [params]
 

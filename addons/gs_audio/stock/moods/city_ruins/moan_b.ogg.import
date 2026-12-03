@@ -3,12 +3,12 @@
 importer="oggvorbisstr"
 type="AudioStreamOggVorbis"
 uid="uid://h3lsxhu668mm"
-path="res://.godot/imported/moan_b.ogg-1b898adca22972901f54af705f8f2db4.oggvorbisstr"
+path="res://.godot/imported/moan_b.ogg-04bcc835622c2644346cec504340fddf.oggvorbisstr"
 
 [deps]
 
 source_file="res://addons/gs_audio/stock/moods/city_ruins/moan_b.ogg"
-dest_files=["res://.godot/imported/moan_b.ogg-1b898adca22972901f54af705f8f2db4.oggvorbisstr"]
+dest_files=["res://.godot/imported/moan_b.ogg-04bcc835622c2644346cec504340fddf.oggvorbisstr"]
 
 [params]
 

@@ -3,12 +3,12 @@
 importer="oggvorbisstr"
 type="AudioStreamOggVorbis"
 uid="uid://btma0w3rqsm1e"
-path="res://.godot/imported/fantastic.ogg-ff20777d0ecae0f58df60061ecfe5e7d.oggvorbisstr"
+path="res://.godot/imported/fantastic.ogg-246c402f658d0ecdc742f1ae44a71a4c.oggvorbisstr"
 
 [deps]
 
 source_file="res://addons/gs_audio/stock/announcer/fantastic.ogg"
-dest_files=["res://.godot/imported/fantastic.ogg-ff20777d0ecae0f58df60061ecfe5e7d.oggvorbisstr"]
+dest_files=["res://.godot/imported/fantastic.ogg-246c402f658d0ecdc742f1ae44a71a4c.oggvorbisstr"]
 
 [params]
 

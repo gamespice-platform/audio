@@ -3,12 +3,12 @@
 importer="oggvorbisstr"
 type="AudioStreamOggVorbis"
 uid="uid://byi1g4b1q5rgo"
-path="res://.godot/imported/reload_out_rifle_1.ogg-fa0cc1ee5dfa91436b937487a2725212.oggvorbisstr"
+path="res://.godot/imported/reload_out_rifle_1.ogg-93a2fae4a9a6ec2b7a76d5fd6562d5e7.oggvorbisstr"
 
 [deps]
 
 source_file="res://addons/gs_audio/stock/weapons/reload_out_rifle_1.ogg"
-dest_files=["res://.godot/imported/reload_out_rifle_1.ogg-fa0cc1ee5dfa91436b937487a2725212.oggvorbisstr"]
+dest_files=["res://.godot/imported/reload_out_rifle_1.ogg-93a2fae4a9a6ec2b7a76d5fd6562d5e7.oggvorbisstr"]
 
 [params]
 

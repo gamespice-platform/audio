@@ -3,12 +3,12 @@
 importer="oggvorbisstr"
 type="AudioStreamOggVorbis"
 uid="uid://c2gfgvsabuc5d"
-path="res://.godot/imported/cue_bolt_lift_2.ogg-622314ac32b5e92dfc75c3893141fe9b.oggvorbisstr"
+path="res://.godot/imported/cue_bolt_lift_2.ogg-54a0b29330ffadc9a07ebb74f58ce8df.oggvorbisstr"
 
 [deps]
 
 source_file="res://addons/gs_audio/stock/weapons/cue_bolt_lift_2.ogg"
-dest_files=["res://.godot/imported/cue_bolt_lift_2.ogg-622314ac32b5e92dfc75c3893141fe9b.oggvorbisstr"]
+dest_files=["res://.godot/imported/cue_bolt_lift_2.ogg-54a0b29330ffadc9a07ebb74f58ce8df.oggvorbisstr"]
 
 [params]
 

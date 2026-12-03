@@ -3,12 +3,12 @@
 importer="oggvorbisstr"
 type="AudioStreamOggVorbis"
 uid="uid://cwc7thil6civi"
-path="res://.godot/imported/chant_b.ogg-edd412389db4bf3f98a1afd5168deec9.oggvorbisstr"
+path="res://.godot/imported/chant_b.ogg-2bc16f3b29670537e27f5def53d674b5.oggvorbisstr"
 
 [deps]
 
 source_file="res://addons/gs_audio/stock/moods/interior_horror/chant_b.ogg"
-dest_files=["res://.godot/imported/chant_b.ogg-edd412389db4bf3f98a1afd5168deec9.oggvorbisstr"]
+dest_files=["res://.godot/imported/chant_b.ogg-2bc16f3b29670537e27f5def53d674b5.oggvorbisstr"]
 
 [params]
 

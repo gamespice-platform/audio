@@ -3,12 +3,12 @@
 importer="oggvorbisstr"
 type="AudioStreamOggVorbis"
 uid="uid://2hglkjj7auun"
-path="res://.godot/imported/bubbling.ogg-7cc8222ebd7d46af89392efbb122382f.oggvorbisstr"
+path="res://.godot/imported/bubbling.ogg-38c94281e48a454fc650aeffd44852c4.oggvorbisstr"
 
 [deps]
 
 source_file="res://addons/gs_audio/stock/moods/swamp/bubbling.ogg"
-dest_files=["res://.godot/imported/bubbling.ogg-7cc8222ebd7d46af89392efbb122382f.oggvorbisstr"]
+dest_files=["res://.godot/imported/bubbling.ogg-38c94281e48a454fc650aeffd44852c4.oggvorbisstr"]
 
 [params]
 

@@ -3,12 +3,12 @@
 importer="oggvorbisstr"
 type="AudioStreamOggVorbis"
 uid="uid://bwn7fyt51phmv"
-path="res://.godot/imported/generator.ogg-9664fa25ec75eb762f895ef1d12ae778.oggvorbisstr"
+path="res://.godot/imported/generator.ogg-fd7c8a776b323a201972ffdf4291b1fe.oggvorbisstr"
 
 [deps]
 
 source_file="res://addons/gs_audio/stock/moods/industrial/generator.ogg"
-dest_files=["res://.godot/imported/generator.ogg-9664fa25ec75eb762f895ef1d12ae778.oggvorbisstr"]
+dest_files=["res://.godot/imported/generator.ogg-fd7c8a776b323a201972ffdf4291b1fe.oggvorbisstr"]
 
 [params]
 

@@ -3,12 +3,12 @@
 importer="oggvorbisstr"
 type="AudioStreamOggVorbis"
 uid="uid://b6q1ta3rcnkuu"
-path="res://.godot/imported/mpistol_far_0.ogg-15231897d1295156b62d88cb6050257a.oggvorbisstr"
+path="res://.godot/imported/mpistol_far_0.ogg-04bc6d6c3c070b30cc21ec44c817747e.oggvorbisstr"
 
 [deps]
 
 source_file="res://addons/gs_audio/stock/weapons/mpistol_far_0.ogg"
-dest_files=["res://.godot/imported/mpistol_far_0.ogg-15231897d1295156b62d88cb6050257a.oggvorbisstr"]
+dest_files=["res://.godot/imported/mpistol_far_0.ogg-04bc6d6c3c070b30cc21ec44c817747e.oggvorbisstr"]
 
 [params]
 

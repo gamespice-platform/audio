@@ -3,12 +3,12 @@
 importer="oggvorbisstr"
 type="AudioStreamOggVorbis"
 uid="uid://bc7jwxxig14ia"
-path="res://.godot/imported/melee_flesh_1.ogg-208b2860c7cbc40e84db215793271937.oggvorbisstr"
+path="res://.godot/imported/melee_flesh_1.ogg-de06559c20998221c62c0093c90e6377.oggvorbisstr"
 
 [deps]
 
 source_file="res://addons/gs_audio/stock/weapons/melee_flesh_1.ogg"
-dest_files=["res://.godot/imported/melee_flesh_1.ogg-208b2860c7cbc40e84db215793271937.oggvorbisstr"]
+dest_files=["res://.godot/imported/melee_flesh_1.ogg-de06559c20998221c62c0093c90e6377.oggvorbisstr"]
 
 [params]
 

@@ -3,12 +3,12 @@
 importer="oggvorbisstr"
 type="AudioStreamOggVorbis"
 uid="uid://clt0mnc28h4p3"
-path="res://.godot/imported/pin_pull_2.ogg-f968700a24a85b46e626a9a36c6db360.oggvorbisstr"
+path="res://.godot/imported/pin_pull_2.ogg-a14136cfeda0f8c27983bc83209c6ad6.oggvorbisstr"
 
 [deps]
 
 source_file="res://addons/gs_audio/stock/weapons/pin_pull_2.ogg"
-dest_files=["res://.godot/imported/pin_pull_2.ogg-f968700a24a85b46e626a9a36c6db360.oggvorbisstr"]
+dest_files=["res://.godot/imported/pin_pull_2.ogg-a14136cfeda0f8c27983bc83209c6ad6.oggvorbisstr"]
 
 [params]
 

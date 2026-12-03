@@ -3,12 +3,12 @@
 importer="oggvorbisstr"
 type="AudioStreamOggVorbis"
 uid="uid://cd7mncc0loewi"
-path="res://.godot/imported/perfect.ogg-fd539166de9cf109a3c5101b21fa5023.oggvorbisstr"
+path="res://.godot/imported/perfect.ogg-1c0da2e0e2a7e71a6f545c628f589c4b.oggvorbisstr"
 
 [deps]
 
 source_file="res://addons/gs_audio/stock/announcer/perfect.ogg"
-dest_files=["res://.godot/imported/perfect.ogg-fd539166de9cf109a3c5101b21fa5023.oggvorbisstr"]
+dest_files=["res://.godot/imported/perfect.ogg-1c0da2e0e2a7e71a6f545c628f589c4b.oggvorbisstr"]
 
 [params]
 

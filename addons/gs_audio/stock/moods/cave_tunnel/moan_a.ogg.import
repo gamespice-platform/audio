@@ -3,12 +3,12 @@
 importer="oggvorbisstr"
 type="AudioStreamOggVorbis"
 uid="uid://dtwpa3q0326un"
-path="res://.godot/imported/moan_a.ogg-cbbfc0090141f5ec1d9147e879f18aa1.oggvorbisstr"
+path="res://.godot/imported/moan_a.ogg-d008ad3f4ff5f0286be653af9f8e42d4.oggvorbisstr"
 
 [deps]
 
 source_file="res://addons/gs_audio/stock/moods/cave_tunnel/moan_a.ogg"
-dest_files=["res://.godot/imported/moan_a.ogg-cbbfc0090141f5ec1d9147e879f18aa1.oggvorbisstr"]
+dest_files=["res://.godot/imported/moan_a.ogg-d008ad3f4ff5f0286be653af9f8e42d4.oggvorbisstr"]
 
 [params]
 

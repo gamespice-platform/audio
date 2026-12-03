@@ -3,12 +3,12 @@
 importer="oggvorbisstr"
 type="AudioStreamOggVorbis"
 uid="uid://b7q50247nhotu"
-path="res://.godot/imported/carbine_fire_1.ogg-33c99cbdcb31a5422ddf5f70259251f5.oggvorbisstr"
+path="res://.godot/imported/carbine_fire_1.ogg-4d2e2fcea7bc4d917c10edffbd85f153.oggvorbisstr"
 
 [deps]
 
 source_file="res://addons/gs_audio/stock/weapons/carbine_fire_1.ogg"
-dest_files=["res://.godot/imported/carbine_fire_1.ogg-33c99cbdcb31a5422ddf5f70259251f5.oggvorbisstr"]
+dest_files=["res://.godot/imported/carbine_fire_1.ogg-4d2e2fcea7bc4d917c10edffbd85f153.oggvorbisstr"]
 
 [params]
 

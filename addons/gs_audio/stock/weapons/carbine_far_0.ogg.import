@@ -3,12 +3,12 @@
 importer="oggvorbisstr"
 type="AudioStreamOggVorbis"
 uid="uid://brrr5e7tf47yq"
-path="res://.godot/imported/carbine_far_0.ogg-fd69a69a4b5773aa20e3fcab01101f0d.oggvorbisstr"
+path="res://.godot/imported/carbine_far_0.ogg-4c68782724452ab2b3e17201b527ae70.oggvorbisstr"
 
 [deps]
 
 source_file="res://addons/gs_audio/stock/weapons/carbine_far_0.ogg"
-dest_files=["res://.godot/imported/carbine_far_0.ogg-fd69a69a4b5773aa20e3fcab01101f0d.oggvorbisstr"]
+dest_files=["res://.godot/imported/carbine_far_0.ogg-4c68782724452ab2b3e17201b527ae70.oggvorbisstr"]
 
 [params]
 

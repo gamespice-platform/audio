@@ -3,12 +3,12 @@
 importer="oggvorbisstr"
 type="AudioStreamOggVorbis"
 uid="uid://ci7njyaqhbvdd"
-path="res://.godot/imported/landing_light.ogg-2575f258b760cb5ed1c4ca7964e288ca.oggvorbisstr"
+path="res://.godot/imported/landing_light.ogg-7c8031240f14e326fa4efabce642efe8.oggvorbisstr"
 
 [deps]
 
 source_file="res://addons/gs_audio/stock/landing/landing_light.ogg"
-dest_files=["res://.godot/imported/landing_light.ogg-2575f258b760cb5ed1c4ca7964e288ca.oggvorbisstr"]
+dest_files=["res://.godot/imported/landing_light.ogg-7c8031240f14e326fa4efabce642efe8.oggvorbisstr"]
 
 [params]
 

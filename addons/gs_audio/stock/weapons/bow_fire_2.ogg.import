@@ -3,12 +3,12 @@
 importer="oggvorbisstr"
 type="AudioStreamOggVorbis"
 uid="uid://cb2jupv7yjcal"
-path="res://.godot/imported/bow_fire_2.ogg-0f8ef5d7f08dd3ab0c3e8b1991369b57.oggvorbisstr"
+path="res://.godot/imported/bow_fire_2.ogg-73942af5c4219208b8da1a33759481e0.oggvorbisstr"
 
 [deps]
 
 source_file="res://addons/gs_audio/stock/weapons/bow_fire_2.ogg"
-dest_files=["res://.godot/imported/bow_fire_2.ogg-0f8ef5d7f08dd3ab0c3e8b1991369b57.oggvorbisstr"]
+dest_files=["res://.godot/imported/bow_fire_2.ogg-73942af5c4219208b8da1a33759481e0.oggvorbisstr"]
 
 [params]
 

@@ -3,12 +3,12 @@
 importer="oggvorbisstr"
 type="AudioStreamOggVorbis"
 uid="uid://bmoyqfovq46c3"
-path="res://.godot/imported/hurt_2.ogg-82b24447a7cd58b2df1f8bf53268d0c6.oggvorbisstr"
+path="res://.godot/imported/hurt_2.ogg-b8e45f47e2713c885bdc4664ba01b31d.oggvorbisstr"
 
 [deps]
 
 source_file="res://addons/gs_audio/stock/voices/hurt_2.ogg"
-dest_files=["res://.godot/imported/hurt_2.ogg-82b24447a7cd58b2df1f8bf53268d0c6.oggvorbisstr"]
+dest_files=["res://.godot/imported/hurt_2.ogg-b8e45f47e2713c885bdc4664ba01b31d.oggvorbisstr"]
 
 [params]
 

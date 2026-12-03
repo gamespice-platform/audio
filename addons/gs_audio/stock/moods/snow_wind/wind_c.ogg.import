@@ -3,12 +3,12 @@
 importer="oggvorbisstr"
 type="AudioStreamOggVorbis"
 uid="uid://63m7u3pofafo"
-path="res://.godot/imported/wind_c.ogg-a6245e28434f9dd37211e91fe8a5917f.oggvorbisstr"
+path="res://.godot/imported/wind_c.ogg-d875562faf7907e14e11966b5b1d82dd.oggvorbisstr"
 
 [deps]
 
 source_file="res://addons/gs_audio/stock/moods/snow_wind/wind_c.ogg"
-dest_files=["res://.godot/imported/wind_c.ogg-a6245e28434f9dd37211e91fe8a5917f.oggvorbisstr"]
+dest_files=["res://.godot/imported/wind_c.ogg-d875562faf7907e14e11966b5b1d82dd.oggvorbisstr"]
 
 [params]
 

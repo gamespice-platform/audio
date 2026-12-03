@@ -3,12 +3,12 @@
 importer="oggvorbisstr"
 type="AudioStreamOggVorbis"
 uid="uid://cw2jtevojasn"
-path="res://.godot/imported/point_captured.ogg-160fa1fd0970090596546bff237f2468.oggvorbisstr"
+path="res://.godot/imported/point_captured.ogg-c514316e7f785b0bdcc73474b2d5ffc9.oggvorbisstr"
 
 [deps]
 
 source_file="res://addons/gs_audio/stock/announcer/point_captured.ogg"
-dest_files=["res://.godot/imported/point_captured.ogg-160fa1fd0970090596546bff237f2468.oggvorbisstr"]
+dest_files=["res://.godot/imported/point_captured.ogg-c514316e7f785b0bdcc73474b2d5ffc9.oggvorbisstr"]
 
 [params]
 

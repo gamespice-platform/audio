@@ -3,12 +3,12 @@
 importer="oggvorbisstr"
 type="AudioStreamOggVorbis"
 uid="uid://62ooe3ayahdm"
-path="res://.godot/imported/tail_hall_1.ogg-f1b3e983ad1648dc38615ff1954c33f8.oggvorbisstr"
+path="res://.godot/imported/tail_hall_1.ogg-0b06073073ca1e8825ab16537e54adfd.oggvorbisstr"
 
 [deps]
 
 source_file="res://addons/gs_audio/stock/shots/heavy/tail_hall_1.ogg"
-dest_files=["res://.godot/imported/tail_hall_1.ogg-f1b3e983ad1648dc38615ff1954c33f8.oggvorbisstr"]
+dest_files=["res://.godot/imported/tail_hall_1.ogg-0b06073073ca1e8825ab16537e54adfd.oggvorbisstr"]
 
 [params]
 

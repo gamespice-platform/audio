@@ -3,12 +3,12 @@
 importer="oggvorbisstr"
 type="AudioStreamOggVorbis"
 uid="uid://5yt3ey7oo5v"
-path="res://.godot/imported/rumble.ogg-f87d037f81bdd03d6c5c9d3405291af1.oggvorbisstr"
+path="res://.godot/imported/rumble.ogg-889621c47de59f57280bdcac36fc6a5e.oggvorbisstr"
 
 [deps]
 
 source_file="res://addons/gs_audio/stock/moods/indoor_hall/rumble.ogg"
-dest_files=["res://.godot/imported/rumble.ogg-f87d037f81bdd03d6c5c9d3405291af1.oggvorbisstr"]
+dest_files=["res://.godot/imported/rumble.ogg-889621c47de59f57280bdcac36fc6a5e.oggvorbisstr"]
 
 [params]
 

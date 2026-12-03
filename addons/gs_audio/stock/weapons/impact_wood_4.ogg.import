@@ -3,12 +3,12 @@
 importer="oggvorbisstr"
 type="AudioStreamOggVorbis"
 uid="uid://cn4pslnfkyt7a"
-path="res://.godot/imported/impact_wood_4.ogg-b1b059de2ff109434b38b960ba6cb811.oggvorbisstr"
+path="res://.godot/imported/impact_wood_4.ogg-b4deaf68b72e3c47712d19dde4935317.oggvorbisstr"
 
 [deps]
 
 source_file="res://addons/gs_audio/stock/weapons/impact_wood_4.ogg"
-dest_files=["res://.godot/imported/impact_wood_4.ogg-b1b059de2ff109434b38b960ba6cb811.oggvorbisstr"]
+dest_files=["res://.godot/imported/impact_wood_4.ogg-b4deaf68b72e3c47712d19dde4935317.oggvorbisstr"]
 
 [params]
 

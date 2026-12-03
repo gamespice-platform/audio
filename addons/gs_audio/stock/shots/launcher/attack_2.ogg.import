@@ -3,12 +3,12 @@
 importer="oggvorbisstr"
 type="AudioStreamOggVorbis"
 uid="uid://db66wu5sr4jeu"
-path="res://.godot/imported/attack_2.ogg-3f09e7184684cf83268e3363ed83a79a.oggvorbisstr"
+path="res://.godot/imported/attack_2.ogg-0515088d35ea165ada5727b35c74eeca.oggvorbisstr"
 
 [deps]
 
 source_file="res://addons/gs_audio/stock/shots/launcher/attack_2.ogg"
-dest_files=["res://.godot/imported/attack_2.ogg-3f09e7184684cf83268e3363ed83a79a.oggvorbisstr"]
+dest_files=["res://.godot/imported/attack_2.ogg-0515088d35ea165ada5727b35c74eeca.oggvorbisstr"]
 
 [params]
 

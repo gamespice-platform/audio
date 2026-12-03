@@ -3,12 +3,12 @@
 importer="oggvorbisstr"
 type="AudioStreamOggVorbis"
 uid="uid://cckfo7ew3th0c"
-path="res://.godot/imported/derringer_fire_2.ogg-e16d1daf583445a75f209bb7a540745c.oggvorbisstr"
+path="res://.godot/imported/derringer_fire_2.ogg-aac01fc964180954f3975c2f84e0b6d1.oggvorbisstr"
 
 [deps]
 
 source_file="res://addons/gs_audio/stock/weapons/derringer_fire_2.ogg"
-dest_files=["res://.godot/imported/derringer_fire_2.ogg-e16d1daf583445a75f209bb7a540745c.oggvorbisstr"]
+dest_files=["res://.godot/imported/derringer_fire_2.ogg-aac01fc964180954f3975c2f84e0b6d1.oggvorbisstr"]
 
 [params]
 

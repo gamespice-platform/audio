@@ -3,12 +3,12 @@
 importer="oggvorbisstr"
 type="AudioStreamOggVorbis"
 uid="uid://uj8ikgkv0c2d"
-path="res://.godot/imported/cue_cyl_dump_0.ogg-b132e0f82d978e3cca563869eb3ba78e.oggvorbisstr"
+path="res://.godot/imported/cue_cyl_dump_0.ogg-3c0e55693eaad76f8f63d4f36b4e9c13.oggvorbisstr"
 
 [deps]
 
 source_file="res://addons/gs_audio/stock/weapons/cue_cyl_dump_0.ogg"
-dest_files=["res://.godot/imported/cue_cyl_dump_0.ogg-b132e0f82d978e3cca563869eb3ba78e.oggvorbisstr"]
+dest_files=["res://.godot/imported/cue_cyl_dump_0.ogg-3c0e55693eaad76f8f63d4f36b4e9c13.oggvorbisstr"]
 
 [params]
 

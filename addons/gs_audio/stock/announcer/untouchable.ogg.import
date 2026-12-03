@@ -3,12 +3,12 @@
 importer="oggvorbisstr"
 type="AudioStreamOggVorbis"
 uid="uid://b2t4fu4mtwtv6"
-path="res://.godot/imported/untouchable.ogg-5a78a9f2c8a9a0c1b95c6209d2591129.oggvorbisstr"
+path="res://.godot/imported/untouchable.ogg-da6dfa573f3035100d06727d6a44c59e.oggvorbisstr"
 
 [deps]
 
 source_file="res://addons/gs_audio/stock/announcer/untouchable.ogg"
-dest_files=["res://.godot/imported/untouchable.ogg-5a78a9f2c8a9a0c1b95c6209d2591129.oggvorbisstr"]
+dest_files=["res://.godot/imported/untouchable.ogg-da6dfa573f3035100d06727d6a44c59e.oggvorbisstr"]
 
 [params]
 

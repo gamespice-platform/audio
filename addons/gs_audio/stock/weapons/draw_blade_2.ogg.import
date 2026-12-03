@@ -3,12 +3,12 @@
 importer="oggvorbisstr"
 type="AudioStreamOggVorbis"
 uid="uid://c8kfdbbhkrawe"
-path="res://.godot/imported/draw_blade_2.ogg-bc9f2e08af41ee095649e3a9d7384676.oggvorbisstr"
+path="res://.godot/imported/draw_blade_2.ogg-ed285eb3e9b2d82ef0a412ea2e1676e3.oggvorbisstr"
 
 [deps]
 
 source_file="res://addons/gs_audio/stock/weapons/draw_blade_2.ogg"
-dest_files=["res://.godot/imported/draw_blade_2.ogg-bc9f2e08af41ee095649e3a9d7384676.oggvorbisstr"]
+dest_files=["res://.godot/imported/draw_blade_2.ogg-ed285eb3e9b2d82ef0a412ea2e1676e3.oggvorbisstr"]
 
 [params]
 

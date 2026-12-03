@@ -3,12 +3,12 @@
 importer="oggvorbisstr"
 type="AudioStreamOggVorbis"
 uid="uid://4o8hi0t832sg"
-path="res://.godot/imported/creak.ogg-c88b577295bed8d4665e634b815a5f9f.oggvorbisstr"
+path="res://.godot/imported/creak.ogg-d317caffe19f7e6374bb87dc3ac60ac4.oggvorbisstr"
 
 [deps]
 
 source_file="res://addons/gs_audio/stock/moods/snow_wind/creak.ogg"
-dest_files=["res://.godot/imported/creak.ogg-c88b577295bed8d4665e634b815a5f9f.oggvorbisstr"]
+dest_files=["res://.godot/imported/creak.ogg-d317caffe19f7e6374bb87dc3ac60ac4.oggvorbisstr"]
 
 [params]
 

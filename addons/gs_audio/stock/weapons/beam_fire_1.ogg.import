@@ -3,12 +3,12 @@
 importer="oggvorbisstr"
 type="AudioStreamOggVorbis"
 uid="uid://jpm4y6lkj8cp"
-path="res://.godot/imported/beam_fire_1.ogg-1ca991d8c7f2e0acdf9b84a87ad08ce8.oggvorbisstr"
+path="res://.godot/imported/beam_fire_1.ogg-83da786185c5463bc45322c127e5c233.oggvorbisstr"
 
 [deps]
 
 source_file="res://addons/gs_audio/stock/weapons/beam_fire_1.ogg"
-dest_files=["res://.godot/imported/beam_fire_1.ogg-1ca991d8c7f2e0acdf9b84a87ad08ce8.oggvorbisstr"]
+dest_files=["res://.godot/imported/beam_fire_1.ogg-83da786185c5463bc45322c127e5c233.oggvorbisstr"]
 
 [params]
 

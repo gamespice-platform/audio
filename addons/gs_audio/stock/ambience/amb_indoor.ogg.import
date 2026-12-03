@@ -3,12 +3,12 @@
 importer="oggvorbisstr"
 type="AudioStreamOggVorbis"
 uid="uid://cemhtyknv8ktt"
-path="res://.godot/imported/amb_indoor.ogg-214e7c35621cdae7fb5d197a967202e6.oggvorbisstr"
+path="res://.godot/imported/amb_indoor.ogg-b8d1164ee8846efd95b85c7b991e1c18.oggvorbisstr"
 
 [deps]
 
 source_file="res://addons/gs_audio/stock/ambience/amb_indoor.ogg"
-dest_files=["res://.godot/imported/amb_indoor.ogg-214e7c35621cdae7fb5d197a967202e6.oggvorbisstr"]
+dest_files=["res://.godot/imported/amb_indoor.ogg-b8d1164ee8846efd95b85c7b991e1c18.oggvorbisstr"]
 
 [params]
 

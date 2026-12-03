@@ -3,12 +3,12 @@
 importer="oggvorbisstr"
 type="AudioStreamOggVorbis"
 uid="uid://d2hfkquf43dmy"
-path="res://.godot/imported/collapse.ogg-149d12e40aac8081951aad5aa66d1654.oggvorbisstr"
+path="res://.godot/imported/collapse.ogg-c5e6ec692b470b54ae722431a927c375.oggvorbisstr"
 
 [deps]
 
 source_file="res://addons/gs_audio/stock/moods/industrial/collapse.ogg"
-dest_files=["res://.godot/imported/collapse.ogg-149d12e40aac8081951aad5aa66d1654.oggvorbisstr"]
+dest_files=["res://.godot/imported/collapse.ogg-c5e6ec692b470b54ae722431a927c375.oggvorbisstr"]
 
 [params]
 

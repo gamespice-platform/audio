@@ -3,12 +3,12 @@
 importer="oggvorbisstr"
 type="AudioStreamOggVorbis"
 uid="uid://pomc4qcw06hh"
-path="res://.godot/imported/frog_a.ogg-97dd672c76c53915fd7ff3e965238029.oggvorbisstr"
+path="res://.godot/imported/frog_a.ogg-96f86d028ba0083c771ef23ac19f5c29.oggvorbisstr"
 
 [deps]
 
 source_file="res://addons/gs_audio/stock/moods/swamp/frog_a.ogg"
-dest_files=["res://.godot/imported/frog_a.ogg-97dd672c76c53915fd7ff3e965238029.oggvorbisstr"]
+dest_files=["res://.godot/imported/frog_a.ogg-96f86d028ba0083c771ef23ac19f5c29.oggvorbisstr"]
 
 [params]
 

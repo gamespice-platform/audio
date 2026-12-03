@@ -3,12 +3,12 @@
 importer="oggvorbisstr"
 type="AudioStreamOggVorbis"
 uid="uid://dygrp5olq48fa"
-path="res://.godot/imported/tail_outdoor_1.ogg-f2cd02d0d2264202a31338f12453cb4c.oggvorbisstr"
+path="res://.godot/imported/tail_outdoor_1.ogg-cdb69104c98401d6298f90f760ac3170.oggvorbisstr"
 
 [deps]
 
 source_file="res://addons/gs_audio/stock/shots/magnum/tail_outdoor_1.ogg"
-dest_files=["res://.godot/imported/tail_outdoor_1.ogg-f2cd02d0d2264202a31338f12453cb4c.oggvorbisstr"]
+dest_files=["res://.godot/imported/tail_outdoor_1.ogg-cdb69104c98401d6298f90f760ac3170.oggvorbisstr"]
 
 [params]
 

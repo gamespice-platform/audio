@@ -3,12 +3,12 @@
 importer="oggvorbisstr"
 type="AudioStreamOggVorbis"
 uid="uid://b81dtbmyso8qf"
-path="res://.godot/imported/crickets.ogg-5cb288ca4a604e5d0239410c5d84908d.oggvorbisstr"
+path="res://.godot/imported/crickets.ogg-4da088da2e835dd49cadea93ff8755e3.oggvorbisstr"
 
 [deps]
 
 source_file="res://addons/gs_audio/stock/moods/outdoor_night/crickets.ogg"
-dest_files=["res://.godot/imported/crickets.ogg-5cb288ca4a604e5d0239410c5d84908d.oggvorbisstr"]
+dest_files=["res://.godot/imported/crickets.ogg-4da088da2e835dd49cadea93ff8755e3.oggvorbisstr"]
 
 [params]
 

@@ -3,12 +3,12 @@
 importer="oggvorbisstr"
 type="AudioStreamOggVorbis"
 uid="uid://de56hthgq0ixg"
-path="res://.godot/imported/heavy_fire_3.ogg-4d1d67cd6f957503a20b0c040efb0949.oggvorbisstr"
+path="res://.godot/imported/heavy_fire_3.ogg-bcc71a697268991ac0d4256b4a32446d.oggvorbisstr"
 
 [deps]
 
 source_file="res://addons/gs_audio/stock/weapons/heavy_fire_3.ogg"
-dest_files=["res://.godot/imported/heavy_fire_3.ogg-4d1d67cd6f957503a20b0c040efb0949.oggvorbisstr"]
+dest_files=["res://.godot/imported/heavy_fire_3.ogg-bcc71a697268991ac0d4256b4a32446d.oggvorbisstr"]
 
 [params]
 

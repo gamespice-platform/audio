@@ -3,12 +3,12 @@
 importer="oggvorbisstr"
 type="AudioStreamOggVorbis"
 uid="uid://cgkl32jl2g78u"
-path="res://.godot/imported/swamp.ogg-461d2ea46950855b14dca7f87c9b34c3.oggvorbisstr"
+path="res://.godot/imported/swamp.ogg-a5d560e20839b459971a89a93aa5ef2b.oggvorbisstr"
 
 [deps]
 
 source_file="res://addons/gs_audio/stock/moods/swamp/swamp.ogg"
-dest_files=["res://.godot/imported/swamp.ogg-461d2ea46950855b14dca7f87c9b34c3.oggvorbisstr"]
+dest_files=["res://.godot/imported/swamp.ogg-a5d560e20839b459971a89a93aa5ef2b.oggvorbisstr"]
 
 [params]
 

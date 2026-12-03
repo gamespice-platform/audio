@@ -3,12 +3,12 @@
 importer="oggvorbisstr"
 type="AudioStreamOggVorbis"
 uid="uid://fhk8m1kfb503"
-path="res://.godot/imported/bird.ogg-488caa917623f327905234e20bb6f845.oggvorbisstr"
+path="res://.godot/imported/bird.ogg-2e4e9a8949f6c3f850fea6e80504797f.oggvorbisstr"
 
 [deps]
 
 source_file="res://addons/gs_audio/stock/moods/outdoor_night/bird.ogg"
-dest_files=["res://.godot/imported/bird.ogg-488caa917623f327905234e20bb6f845.oggvorbisstr"]
+dest_files=["res://.godot/imported/bird.ogg-2e4e9a8949f6c3f850fea6e80504797f.oggvorbisstr"]
 
 [params]
 

@@ -3,12 +3,12 @@
 importer="oggvorbisstr"
 type="AudioStreamOggVorbis"
 uid="uid://duekcouvwpu15"
-path="res://.godot/imported/lmg_fire_1.ogg-4918c134d36452a2b4883677080b1ee2.oggvorbisstr"
+path="res://.godot/imported/lmg_fire_1.ogg-47e6dc50715ac6a42c3cf86c65f113e5.oggvorbisstr"
 
 [deps]
 
 source_file="res://addons/gs_audio/stock/weapons/lmg_fire_1.ogg"
-dest_files=["res://.godot/imported/lmg_fire_1.ogg-4918c134d36452a2b4883677080b1ee2.oggvorbisstr"]
+dest_files=["res://.godot/imported/lmg_fire_1.ogg-47e6dc50715ac6a42c3cf86c65f113e5.oggvorbisstr"]
 
 [params]
 

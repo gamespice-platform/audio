@@ -3,12 +3,12 @@
 importer="oggvorbisstr"
 type="AudioStreamOggVorbis"
 uid="uid://js2irdu6bwxl"
-path="res://.godot/imported/slide_carpet.ogg-3d92dca2bbe5a95580b40d4111900c91.oggvorbisstr"
+path="res://.godot/imported/slide_carpet.ogg-16b0db4eee995f5daf4e5c0a072d13ce.oggvorbisstr"
 
 [deps]
 
 source_file="res://addons/gs_audio/stock/slides/slide_carpet.ogg"
-dest_files=["res://.godot/imported/slide_carpet.ogg-3d92dca2bbe5a95580b40d4111900c91.oggvorbisstr"]
+dest_files=["res://.godot/imported/slide_carpet.ogg-16b0db4eee995f5daf4e5c0a072d13ce.oggvorbisstr"]
 
 [params]
 

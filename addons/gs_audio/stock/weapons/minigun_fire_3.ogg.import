@@ -3,12 +3,12 @@
 importer="oggvorbisstr"
 type="AudioStreamOggVorbis"
 uid="uid://c40trkfm8su5x"
-path="res://.godot/imported/minigun_fire_3.ogg-8d350627b694c7a7ef3a1c62ff93bc04.oggvorbisstr"
+path="res://.godot/imported/minigun_fire_3.ogg-6afdcf18b97317826ea910a76728aa2d.oggvorbisstr"
 
 [deps]
 
 source_file="res://addons/gs_audio/stock/weapons/minigun_fire_3.ogg"
-dest_files=["res://.godot/imported/minigun_fire_3.ogg-8d350627b694c7a7ef3a1c62ff93bc04.oggvorbisstr"]
+dest_files=["res://.godot/imported/minigun_fire_3.ogg-6afdcf18b97317826ea910a76728aa2d.oggvorbisstr"]
 
 [params]
 

@@ -3,12 +3,12 @@
 importer="oggvorbisstr"
 type="AudioStreamOggVorbis"
 uid="uid://dtuxpot6thbo1"
-path="res://.godot/imported/rail_fire_1.ogg-0759ce3dc40eb838ea53bd6e610b298a.oggvorbisstr"
+path="res://.godot/imported/rail_fire_1.ogg-c4928a510dadcec298e6c4b535d9ee5e.oggvorbisstr"
 
 [deps]
 
 source_file="res://addons/gs_audio/stock/weapons/rail_fire_1.ogg"
-dest_files=["res://.godot/imported/rail_fire_1.ogg-0759ce3dc40eb838ea53bd6e610b298a.oggvorbisstr"]
+dest_files=["res://.godot/imported/rail_fire_1.ogg-c4928a510dadcec298e6c4b535d9ee5e.oggvorbisstr"]
 
 [params]
 

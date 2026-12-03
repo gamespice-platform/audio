@@ -3,12 +3,12 @@
 importer="oggvorbisstr"
 type="AudioStreamOggVorbis"
 uid="uid://dujvck3dxoapa"
-path="res://.godot/imported/phase_jump_1.ogg-70eb5474a1fb63869abe4e3fa0d36e74.oggvorbisstr"
+path="res://.godot/imported/phase_jump_1.ogg-edc263340191a491605af63002a8ccc6.oggvorbisstr"
 
 [deps]
 
 source_file="res://addons/gs_audio/stock/interface/phase_jump_1.ogg"
-dest_files=["res://.godot/imported/phase_jump_1.ogg-70eb5474a1fb63869abe4e3fa0d36e74.oggvorbisstr"]
+dest_files=["res://.godot/imported/phase_jump_1.ogg-edc263340191a491605af63002a8ccc6.oggvorbisstr"]
 
 [params]
 

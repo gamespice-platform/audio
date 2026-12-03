@@ -3,12 +3,12 @@
 importer="oggvorbisstr"
 type="AudioStreamOggVorbis"
 uid="uid://bdlp0eov42lpo"
-path="res://.godot/imported/amb_night.ogg-be52bab528599f1489f86cd711d60fa1.oggvorbisstr"
+path="res://.godot/imported/amb_night.ogg-010643c01afb3a734c317f9274d55a47.oggvorbisstr"
 
 [deps]
 
 source_file="res://addons/gs_audio/stock/ambience/amb_night.ogg"
-dest_files=["res://.godot/imported/amb_night.ogg-be52bab528599f1489f86cd711d60fa1.oggvorbisstr"]
+dest_files=["res://.godot/imported/amb_night.ogg-010643c01afb3a734c317f9274d55a47.oggvorbisstr"]
 
 [params]
 

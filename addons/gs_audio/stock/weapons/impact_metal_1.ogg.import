@@ -3,12 +3,12 @@
 importer="oggvorbisstr"
 type="AudioStreamOggVorbis"
 uid="uid://b0itm3he6ki5p"
-path="res://.godot/imported/impact_metal_1.ogg-dd4aef2493f552e15248abef39a1a82f.oggvorbisstr"
+path="res://.godot/imported/impact_metal_1.ogg-09df6204461fcbf98e4dbe18fddbfb90.oggvorbisstr"
 
 [deps]
 
 source_file="res://addons/gs_audio/stock/weapons/impact_metal_1.ogg"
-dest_files=["res://.godot/imported/impact_metal_1.ogg-dd4aef2493f552e15248abef39a1a82f.oggvorbisstr"]
+dest_files=["res://.godot/imported/impact_metal_1.ogg-09df6204461fcbf98e4dbe18fddbfb90.oggvorbisstr"]
 
 [params]
 

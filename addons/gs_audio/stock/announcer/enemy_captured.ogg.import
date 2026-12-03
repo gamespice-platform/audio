@@ -3,12 +3,12 @@
 importer="oggvorbisstr"
 type="AudioStreamOggVorbis"
 uid="uid://burs3y26ca34o"
-path="res://.godot/imported/enemy_captured.ogg-a1ef0fbc625083e0e533003945325f4b.oggvorbisstr"
+path="res://.godot/imported/enemy_captured.ogg-8908e3b360c044f2d3b0a63aeeb3b6e2.oggvorbisstr"
 
 [deps]
 
 source_file="res://addons/gs_audio/stock/announcer/enemy_captured.ogg"
-dest_files=["res://.godot/imported/enemy_captured.ogg-a1ef0fbc625083e0e533003945325f4b.oggvorbisstr"]
+dest_files=["res://.godot/imported/enemy_captured.ogg-8908e3b360c044f2d3b0a63aeeb3b6e2.oggvorbisstr"]
 
 [params]
 

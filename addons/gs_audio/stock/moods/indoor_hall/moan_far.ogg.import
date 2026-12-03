@@ -3,12 +3,12 @@
 importer="oggvorbisstr"
 type="AudioStreamOggVorbis"
 uid="uid://rdyciapnk5jm"
-path="res://.godot/imported/moan_far.ogg-3f45a61de283480c447dae3b62a6bc0c.oggvorbisstr"
+path="res://.godot/imported/moan_far.ogg-6d548380f87dcaa86496f0e4fb9c39a1.oggvorbisstr"
 
 [deps]
 
 source_file="res://addons/gs_audio/stock/moods/indoor_hall/moan_far.ogg"
-dest_files=["res://.godot/imported/moan_far.ogg-3f45a61de283480c447dae3b62a6bc0c.oggvorbisstr"]
+dest_files=["res://.godot/imported/moan_far.ogg-6d548380f87dcaa86496f0e4fb9c39a1.oggvorbisstr"]
 
 [params]
 

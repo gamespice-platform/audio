@@ -3,12 +3,12 @@
 importer="oggvorbisstr"
 type="AudioStreamOggVorbis"
 uid="uid://c2d1o0niakk56"
-path="res://.godot/imported/charge_fire_3.ogg-92715018b7889337d139987ab7cf1568.oggvorbisstr"
+path="res://.godot/imported/charge_fire_3.ogg-e2f4e240b8beddb70e8ca185d5e9c741.oggvorbisstr"
 
 [deps]
 
 source_file="res://addons/gs_audio/stock/weapons/charge_fire_3.ogg"
-dest_files=["res://.godot/imported/charge_fire_3.ogg-92715018b7889337d139987ab7cf1568.oggvorbisstr"]
+dest_files=["res://.godot/imported/charge_fire_3.ogg-e2f4e240b8beddb70e8ca185d5e9c741.oggvorbisstr"]
 
 [params]
 

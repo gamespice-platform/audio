@@ -3,12 +3,12 @@
 importer="oggvorbisstr"
 type="AudioStreamOggVorbis"
 uid="uid://dt3u7pdgnskag"
-path="res://.godot/imported/creak.ogg-381528a72c05ca269f07222a5a90fceb.oggvorbisstr"
+path="res://.godot/imported/creak.ogg-71023720888087cdbfc34fd0995d3d0e.oggvorbisstr"
 
 [deps]
 
 source_file="res://addons/gs_audio/stock/moods/outdoor_night/creak.ogg"
-dest_files=["res://.godot/imported/creak.ogg-381528a72c05ca269f07222a5a90fceb.oggvorbisstr"]
+dest_files=["res://.godot/imported/creak.ogg-71023720888087cdbfc34fd0995d3d0e.oggvorbisstr"]
 
 [params]
 

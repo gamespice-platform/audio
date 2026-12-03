@@ -3,12 +3,12 @@
 importer="oggvorbisstr"
 type="AudioStreamOggVorbis"
 uid="uid://5objs60hh3ww"
-path="res://.godot/imported/casing_3.ogg-4fdf70882b6c70d7988e97f9198a8401.oggvorbisstr"
+path="res://.godot/imported/casing_3.ogg-b35d786e3c89a87ddde97d7856937564.oggvorbisstr"
 
 [deps]
 
 source_file="res://addons/gs_audio/stock/weapons/casing_3.ogg"
-dest_files=["res://.godot/imported/casing_3.ogg-4fdf70882b6c70d7988e97f9198a8401.oggvorbisstr"]
+dest_files=["res://.godot/imported/casing_3.ogg-b35d786e3c89a87ddde97d7856937564.oggvorbisstr"]
 
 [params]
 

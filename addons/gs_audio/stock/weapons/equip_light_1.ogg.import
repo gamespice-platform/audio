@@ -3,12 +3,12 @@
 importer="oggvorbisstr"
 type="AudioStreamOggVorbis"
 uid="uid://sg671l1ej1j0"
-path="res://.godot/imported/equip_light_1.ogg-a0d065b41f6270259fe540b2442e79d7.oggvorbisstr"
+path="res://.godot/imported/equip_light_1.ogg-55d5169757a923d4a11ea32caedc8ef3.oggvorbisstr"
 
 [deps]
 
 source_file="res://addons/gs_audio/stock/weapons/equip_light_1.ogg"
-dest_files=["res://.godot/imported/equip_light_1.ogg-a0d065b41f6270259fe540b2442e79d7.oggvorbisstr"]
+dest_files=["res://.godot/imported/equip_light_1.ogg-55d5169757a923d4a11ea32caedc8ef3.oggvorbisstr"]
 
 [params]
 

@@ -3,12 +3,12 @@
 importer="oggvorbisstr"
 type="AudioStreamOggVorbis"
 uid="uid://b2nwy1ivsok1d"
-path="res://.godot/imported/shotgun_fire_1.ogg-a5a10bc86e7440a62a957a0d25347be1.oggvorbisstr"
+path="res://.godot/imported/shotgun_fire_1.ogg-2b5872180d45e080746950ed521a16e4.oggvorbisstr"
 
 [deps]
 
 source_file="res://addons/gs_audio/stock/weapons/shotgun_fire_1.ogg"
-dest_files=["res://.godot/imported/shotgun_fire_1.ogg-a5a10bc86e7440a62a957a0d25347be1.oggvorbisstr"]
+dest_files=["res://.godot/imported/shotgun_fire_1.ogg-2b5872180d45e080746950ed521a16e4.oggvorbisstr"]
 
 [params]
 

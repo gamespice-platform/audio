@@ -3,12 +3,12 @@
 importer="oggvorbisstr"
 type="AudioStreamOggVorbis"
 uid="uid://cfof8alwymodj"
-path="res://.godot/imported/dungeon.ogg-bbea276feda8de5b467fa5d03788047d.oggvorbisstr"
+path="res://.godot/imported/dungeon.ogg-6af634ae8886c8c7b164c7d7846dbcdc.oggvorbisstr"
 
 [deps]
 
 source_file="res://addons/gs_audio/stock/moods/cave_tunnel/dungeon.ogg"
-dest_files=["res://.godot/imported/dungeon.ogg-bbea276feda8de5b467fa5d03788047d.oggvorbisstr"]
+dest_files=["res://.godot/imported/dungeon.ogg-6af634ae8886c8c7b164c7d7846dbcdc.oggvorbisstr"]
 
 [params]
 

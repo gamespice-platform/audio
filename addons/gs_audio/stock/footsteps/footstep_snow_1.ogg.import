@@ -3,12 +3,12 @@
 importer="oggvorbisstr"
 type="AudioStreamOggVorbis"
 uid="uid://bmig60o5p6o7m"
-path="res://.godot/imported/footstep_snow_1.ogg-c4173cbc5e7995a20235a24b1d017ab9.oggvorbisstr"
+path="res://.godot/imported/footstep_snow_1.ogg-4d3c785fae5f613188f74927b4bb3e86.oggvorbisstr"
 
 [deps]
 
 source_file="res://addons/gs_audio/stock/footsteps/footstep_snow_1.ogg"
-dest_files=["res://.godot/imported/footstep_snow_1.ogg-c4173cbc5e7995a20235a24b1d017ab9.oggvorbisstr"]
+dest_files=["res://.godot/imported/footstep_snow_1.ogg-4d3c785fae5f613188f74927b4bb3e86.oggvorbisstr"]
 
 [params]
 

@@ -3,12 +3,12 @@
 importer="oggvorbisstr"
 type="AudioStreamOggVorbis"
 uid="uid://cnaj63r8p08gm"
-path="res://.godot/imported/grenade_fire_3.ogg-45f63bcfbecf07ecc5b0ac03d9963b6d.oggvorbisstr"
+path="res://.godot/imported/grenade_fire_3.ogg-4d880016255b656b21fce6bdcfb61b4b.oggvorbisstr"
 
 [deps]
 
 source_file="res://addons/gs_audio/stock/weapons/grenade_fire_3.ogg"
-dest_files=["res://.godot/imported/grenade_fire_3.ogg-45f63bcfbecf07ecc5b0ac03d9963b6d.oggvorbisstr"]
+dest_files=["res://.godot/imported/grenade_fire_3.ogg-4d880016255b656b21fce6bdcfb61b4b.oggvorbisstr"]
 
 [params]
 

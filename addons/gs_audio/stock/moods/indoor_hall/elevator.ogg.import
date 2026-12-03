@@ -3,12 +3,12 @@
 importer="oggvorbisstr"
 type="AudioStreamOggVorbis"
 uid="uid://1j5gt1crevvo"
-path="res://.godot/imported/elevator.ogg-3223806be750445862d715747623c2dc.oggvorbisstr"
+path="res://.godot/imported/elevator.ogg-c7119615a5ccd0676bf2eec9d273d698.oggvorbisstr"
 
 [deps]
 
 source_file="res://addons/gs_audio/stock/moods/indoor_hall/elevator.ogg"
-dest_files=["res://.godot/imported/elevator.ogg-3223806be750445862d715747623c2dc.oggvorbisstr"]
+dest_files=["res://.godot/imported/elevator.ogg-c7119615a5ccd0676bf2eec9d273d698.oggvorbisstr"]
 
 [params]
 

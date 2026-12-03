@@ -3,12 +3,12 @@
 importer="oggvorbisstr"
 type="AudioStreamOggVorbis"
 uid="uid://ctuicmeg5qgbi"
-path="res://.godot/imported/footstep_wood_3.ogg-0451c177082b5ccad942e9b2986525aa.oggvorbisstr"
+path="res://.godot/imported/footstep_wood_3.ogg-3db66526cb15e19b66b6d8f9da99518f.oggvorbisstr"
 
 [deps]
 
 source_file="res://addons/gs_audio/stock/footsteps/footstep_wood_3.ogg"
-dest_files=["res://.godot/imported/footstep_wood_3.ogg-0451c177082b5ccad942e9b2986525aa.oggvorbisstr"]
+dest_files=["res://.godot/imported/footstep_wood_3.ogg-3db66526cb15e19b66b6d8f9da99518f.oggvorbisstr"]
 
 [params]
 

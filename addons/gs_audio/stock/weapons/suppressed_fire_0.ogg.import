@@ -3,12 +3,12 @@
 importer="oggvorbisstr"
 type="AudioStreamOggVorbis"
 uid="uid://drqsac11hlacb"
-path="res://.godot/imported/suppressed_fire_0.ogg-05db85a9f9391fdc0820858497ed6bb6.oggvorbisstr"
+path="res://.godot/imported/suppressed_fire_0.ogg-41168dc8d5eb6ca23aa0efe6c30456aa.oggvorbisstr"
 
 [deps]
 
 source_file="res://addons/gs_audio/stock/weapons/suppressed_fire_0.ogg"
-dest_files=["res://.godot/imported/suppressed_fire_0.ogg-05db85a9f9391fdc0820858497ed6bb6.oggvorbisstr"]
+dest_files=["res://.godot/imported/suppressed_fire_0.ogg-41168dc8d5eb6ca23aa0efe6c30456aa.oggvorbisstr"]
 
 [params]
 
