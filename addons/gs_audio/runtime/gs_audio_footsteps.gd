@@ -113,6 +113,8 @@ func track(body: Node3D, opts: Dictionary = {}) -> void:
 ## Tracks exactly these bodies: starts the new ones and drops the rest. For a game that
 ## holds its players in a dictionary and calls this once a frame with its values.
 func keep(bodies: Array, opts: Dictionary = {}) -> void:
+	if follows_exactly(bodies, _bodies):
+		return
 	var seen := {}
 	for b: Variant in bodies:
 		if b is Node3D and is_instance_valid(b):
@@ -123,6 +125,17 @@ func keep(bodies: Array, opts: Dictionary = {}) -> void:
 		if not seen.has(b):
 			_native_release()
 			_bodies.erase(b)
+
+
+## Whether [param bodies] are exactly the keys of [param followed] (a keep() call's usual frame), so keep() has nothing to
+## add or drop and builds no seen-set or key list. Equal sizes and every body followed is the same set when no body repeats.
+static func follows_exactly(bodies: Array, followed: Dictionary) -> bool: # perf-lint: allow untyped_array keep() is handed an untyped Array of bodies and keys its Dictionary by them
+	if bodies.size() != followed.size():
+		return false
+	for b: Variant in bodies:
+		if not (b is Node3D and is_instance_valid(b) and followed.has(b)):
+			return false
+	return true
 
 
 func untrack(body: Node3D) -> void:

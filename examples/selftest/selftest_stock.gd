@@ -234,6 +234,10 @@ func _check_surface_lookup(steps: GSAudioFootsteps, body: Node3D) -> void:
 	steps.keep([body, floor])
 	steps.keep([floor])
 	_check(steps.is_tracking(floor) and not steps.is_tracking(body), "keep() tracks exactly the bodies it is handed")
+	_check(GSAudioFootsteps.follows_exactly([floor], {floor: 1}) and not GSAudioFootsteps.follows_exactly([body], {floor: 1}),
+		"a frame handing the same bodies again is seen as unchanged, and one swapped body is not")
+	steps.keep([body])
+	_check(steps.is_tracking(body) and not steps.is_tracking(floor), "keep() still swaps a body when the count stays the same")
 
 	floor.queue_free()
 	tile.queue_free()

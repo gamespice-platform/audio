@@ -80,6 +80,8 @@ func track(body: Node3D, sliding: Callable, opts: Dictionary = {}) -> void:
 
 ## Follows exactly these bodies (dropping the rest), once a frame, like [method GSAudioFootsteps.keep].
 func keep(bodies: Array, sliding_of: Callable) -> void:
+	if GSAudioFootsteps.follows_exactly(bodies, _bodies):
+		return
 	var seen := {}
 	for b: Variant in bodies:
 		if b is Node3D and is_instance_valid(b):
