@@ -3,6 +3,9 @@ extends "selftest_shots.gd"
 ## The synth sections of [code]audio_selftest.gd[/code]: generated sounds, the bank, the Godot sink and looping.
 
 
+const _SynthLazy := preload("res://addons/gs_audio/core/gs_audio_synth_lazy.gd")
+
+
 func _synth_catalogue() -> GSAudioCatalogue:
 	var c := GSAudioCatalogue.new()
 
@@ -104,7 +107,54 @@ func _test_synth_bank() -> void:
 	_check(not bank.has(&"not_in_the_catalogue"), "an id the catalogue does not have is skipped")
 	_check(bank.has(&"synth_step"), "and the rest of the bank is still built")
 
+	_test_synth_lazy(cat)
 	_test_synth_sink(bank)
+
+
+func _test_synth_lazy(cat: GSAudioCatalogue) -> void:
+	_section("A lazy bank (the web's): handed out at once, baked a slice a frame, the same bytes")
+	var ids := {&"synth_rifle": GSAudioSynth.Voice.SHOT, &"synth_step": GSAudioSynth.Voice.STEP}
+	var eager := GSAudioSynth.bank(cat, ids)
+	var was := GSAudioSynth.lazy
+	GSAudioSynth.lazy = true
+	var slow := GSAudioSynth.bank(cat, ids)
+	GSAudioSynth.lazy = was
+
+	_check(GSAudioSynth.warm_pending() == eager.size(), "every entry is queued, none baked yet")
+	_check(not (slow[&"synth_rifle"] is AudioStream), "and the bank returns before baking anything")
+
+	# A zero budget is one slice per step: the frames bake it in many short pieces.
+	var steps := 0
+	while GSAudioSynth.warm_pending() > 1 and steps < 100000:
+		_SynthLazy.step(0)
+		steps += 1
+	_check(steps > eager.size(), "the queue drains in slices, not one entry a frame")
+
+	# The last entry is left for the sink, which must finish it on its first play.
+	var sink_host := Node.new()
+	add_child(sink_host)
+	var sink := GSAudioSinkGodot.new(sink_host, 4)
+	sink.bank = slow
+	var last_key: Variant = null
+	for key in slow.keys():
+		if not (slow[key] as _SynthLazy).is_baked():
+			last_key = key
+	var request := {"id": "", "path": str(last_key), "kind": GSAudioDef.Kind.FLAT, "priority": 50}
+	if last_key is StringName:
+		request = {"id": String(last_key), "path": "", "kind": GSAudioDef.Kind.FLAT, "priority": 50}
+	_check(last_key != null and sink.play(request) != 0, "an entry the frames have not reached plays")
+	_check(last_key != null and sink.bank[last_key] is AudioStreamWAV, "and the sink keeps the baked stream")
+	GSAudioSynth.warm_all()
+	_check(GSAudioSynth.warm_pending() == 0, "warm_all leaves nothing queued")
+
+	var same := eager.size() == slow.size()
+	for key in eager.keys():
+		var got: Variant = slow[key]
+		var stream: AudioStream = (got as _SynthLazy).resolve() if got is _SynthLazy else got as AudioStream
+		if not (stream is AudioStreamWAV) or (stream as AudioStreamWAV).data != (eager[key] as AudioStreamWAV).data:
+			same = false
+	_check(same, "every lazy entry is the eager bake to the byte")
+	sink_host.queue_free()
 
 
 func _test_synth_sink(bank: Dictionary) -> void:

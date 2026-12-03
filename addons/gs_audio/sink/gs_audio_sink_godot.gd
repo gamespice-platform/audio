@@ -69,6 +69,7 @@ var pcm_max_seconds: float = 4.0
 var pcm_budget_bytes: int = 64 * 1024 * 1024
 
 const _PCM := preload("gs_audio_pcm.gd")
+const _SynthLazy := preload("../core/gs_audio_synth_lazy.gd")
 
 
 
@@ -136,13 +137,24 @@ func _stream_for(request: Dictionary) -> AudioStream:
 	# Only once the filesystem has had its turn. See `bank`.
 	if stream == null and not bank.is_empty():
 		if bank.has(path):
-			stream = bank[path] as AudioStream
+			stream = _banked(path)
 		elif bank.has(id):
-			stream = bank[id] as AudioStream
+			stream = _banked(id)
 	if stream == null:
 		# A pack not downloaded yet, or a build with no audio, is legitimate and never changes the simulation.
 		GSLog.debug("audio", "no such stream", {"path": path, "id": String(id)})
 	return stream
+
+
+## The bank's stream under [param key]; a [member GSAudioSynth.lazy] entry the frames have not baked yet is baked now
+## and kept in its place.
+func _banked(key: Variant) -> AudioStream:
+	var entry: Variant = bank[key]
+	if entry is _SynthLazy:
+		var baked: AudioStream = (entry as _SynthLazy).resolve()
+		bank[key] = baked
+		return baked
+	return entry as AudioStream
 
 
 func _configure(player: Node, kind: int, request: Dictionary) -> void:

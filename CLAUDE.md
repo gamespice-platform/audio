@@ -24,6 +24,7 @@ Read the family [CLAUDE.md](../../CLAUDE.md) first; this file is only what is sp
 | `core/gs_audio_catalogue.gd` | `GSAudioCatalogue`: `validate()` (the document), `missing_files()` (the disk) |
 | `core/gs_audio_mixer.gd` | `GSAudioMixer`: sliders and the `linear_to_db` curve, a `GSConfig` |
 | `core/gs_audio_synth.gd` | `GSAudioSynth`: thirteen role voices baked to `AudioStreamWAV` |
+| `core/gs_audio_synth_lazy.gd` | a bank entry baked a slice per frame (`GSAudioSynth.lazy`, the web's default); the sink finishes it on first play |
 | `sink/` | `GSAudioSink` (`device_present()`), `GSAudioSinkGodot` (pool, stealing, `bank`), `GSAudioSinkNull`, `gs_audio_raw_streams.gd` (`stream_at`'s cache, by path), `gs_audio_pcm.gd` (the off-thread decode of a short compressed stream to PCM; sliced on the game thread without threads) |
 | `core/gs_audio_stock.gd` | `GSAudioStock`: the stock footsteps and beds as defs, `add_to`, surface names and aliases |
 | `core/gs_audio_loudness.gd` | `GSAudioLoudness`: the standard's numbers, `install_limiter` |

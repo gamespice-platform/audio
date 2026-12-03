@@ -12,8 +12,8 @@ extends "selftest/selftest_synth.gd"
 ## godot --headless --path . res://examples/audio_selftest.tscn
 ## [/codeblock]
 
-const SECTIONS := 29
-const CHECKS := 395
+const SECTIONS := 30
+const CHECKS := 402
 
 func _ready() -> void:
 	GSLog.set_level(GSLog.Level.ERROR)

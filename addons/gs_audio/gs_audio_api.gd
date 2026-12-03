@@ -40,5 +40,6 @@ extends RefCounted
 # 25: GSShotPlayer.warm_shot(shot) and warm_pending(): load and decode a shot's layer files a few ms a frame before its first fire.
 # 26: GSGameAudio, the audio node a game's client builds (manager, footsteps, beds, moods, stand-ins, roof zones from a map doc), its def builders and pooled attached voices with a stream cache.
 # 27: GSAudioSynth.wav(samples) and samples(seconds) for a game's own synth; GSGameAudio.bake_streams(made) banks made streams by id and path; setup_moods takes null rules.
-const LEVEL := 27
+# 28: GSAudioSynth.lazy, warm_usec, warm_pending() and warm_all(): bank() hands out lazy entries baked a slice per frame (on by default on the web only); GSAudioSinkGodot finishes one on its first play.
+const LEVEL := 28
 const OLDEST := 1

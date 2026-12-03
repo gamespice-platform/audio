@@ -33,6 +33,8 @@ extends RefCounted
 
 const CHANNEL := "audio.synth"
 
+const _Lazy := preload("gs_audio_synth_lazy.gd")
+
 ## 22 kHz mono. Half the size of 44 kHz and indistinguishable for what these are: short
 ## noises with nothing in them above a few kilohertz. A placeholder that costs a megabyte
 ## of RAM per id is a placeholder that changes how the game runs.
@@ -128,21 +130,32 @@ static func bake(
 	attack_seconds: float = 0.004,
 	salt: int = 0
 ) -> AudioStreamWAV:
-	var length := clampf(seconds, 0.005, 4.0)
-	var frames := maxi(1, int(length * float(RATE)))
+	var frames := _frames_for(seconds)
 	var data := PackedByteArray()
 	data.resize(frames * 2)
+	_fill(data, 0, frames, 0.0, frames, [from_hz, to_hz, seconds, amplitude, noise, attack_seconds], salt)
+	return _wav_of(data)
 
-	var from := maxf(1.0, from_hz)
-	var to := maxf(1.0, to_hz)
+
+## Frames in a bake [param seconds] long (clamped; see [method voice]).
+static func _frames_for(seconds: float) -> int:
+	return maxi(1, int(clampf(seconds, 0.005, 4.0) * float(RATE)))
+
+
+## Samples [code][start, end)[/code] of a bake of [param frames] frames into [param data], for the recipe row [param r]
+## ([constant RECIPES]' layout). Returns the oscillator phase after them, which the next slice starts from: a bake in
+## slices ([member lazy]) is the one-shot bake to the bit.
+static func _fill(data: PackedByteArray, start: int, end: int, phase: float, frames: int, r: Array, salt: int) -> float:
+	var from := maxf(1.0, float(r[0]))
+	var to := maxf(1.0, float(r[1]))
 	var ratio := to / from
-	var grit := clampf(noise, 0.0, 1.0)
-	var gain := clampf(amplitude, 0.0, 1.0)
-	var attack := maxf(1.0 / float(RATE), attack_seconds)
+	var grit := clampf(float(r[4]), 0.0, 1.0)
+	var gain := clampf(float(r[3]), 0.0, 1.0)
+	var attack := maxf(1.0 / float(RATE), float(r[5]))
+	var from_i := int(from)
+	var to_i := int(to)
 
-	var phase := 0.0
-
-	for index in range(frames):
+	for index in range(start, end):
 		var t := float(index) / float(frames)
 		var seconds_in := float(index) / float(RATE)
 
@@ -158,7 +171,7 @@ static func bake(
 
 		var tone := sin(phase)
 		var hiss := GSRandomStream.unit_from(
-			GSRandomStream.mix4(index, salt, int(from), int(to))
+			GSRandomStream.mix4(index, salt, from_i, to_i)
 		) * 2.0 - 1.0
 		var sample := lerpf(tone, hiss, grit) * envelope * gain
 
@@ -167,7 +180,11 @@ static func bake(
 		# check, so the wrong byte order here is not an error — it is noise.
 		data[index * 2] = value & 0xFF
 		data[index * 2 + 1] = (value >> 8) & 0xFF
+	return phase
 
+
+## [param data] (16-bit little-endian mono at [constant RATE]) as a stream.
+static func _wav_of(data: PackedByteArray) -> AudioStreamWAV:
 	var stream := AudioStreamWAV.new()
 	stream.format = AudioStreamWAV.FORMAT_16_BITS
 	stream.mix_rate = RATE
@@ -213,15 +230,42 @@ const STOCK_DIR := "res://addons/gs_audio/stock/voices/"
 ## [param salt] so a path always maps to the same file; otherwise, and when the file is absent, the sine-sweep bake.
 ## Off by default: the bank's contract (AudioStreamWAV entries) is what the existing tests pin.
 static func _stock_or_voice(kind: int, salt: int, stock: bool, r: Array = []) -> AudioStream:
-	if stock and STOCK_VOICES.has(kind):
-		var path := "%s%s_%d.ogg" % [STOCK_DIR, STOCK_VOICES[kind], absi(salt) % STOCK_VARIANTS]
-		if ResourceLoader.exists(path):
-			var s = load(path)
-			if s is AudioStream:
-				return s
+	var stocked := _stock_file(kind, salt, stock)
+	if stocked != null:
+		return stocked
 	if r.is_empty():
 		return voice(kind)
 	return bake(r[0], r[1], r[2], r[3], r[4], r[5], salt)
+
+
+## The stock recording standing in for [param kind] (see [method _stock_or_voice]), or null.
+static func _stock_file(kind: int, salt: int, stock: bool) -> AudioStream:
+	if not stock or not STOCK_VOICES.has(kind):
+		return null
+	var path := "%s%s_%d.ogg" % [STOCK_DIR, STOCK_VOICES[kind], absi(salt) % STOCK_VARIANTS]
+	if not ResourceLoader.exists(path):
+		return null
+	return load(path) as AudioStream
+
+
+## Bank entries are baked lazily: [method bank] returns not-yet-baked entries (core/gs_audio_synth_lazy.gd) at once
+## and bakes them a slice per frame within [member warm_usec]; [GSAudioSinkGodot] finishes one on its first play.
+## On by default only on the web, where the eager bake was 1.3-1.7 s of one frame (ZZ, hide-n-seek, prop-hunt) with
+## the engine single-threaded; native keeps [AudioStreamWAV] entries (the contract the suites pin). Off: eager, as before.
+static var lazy: bool = OS.has_feature("web")
+
+## Game-thread time the per-frame bake of [member lazy] entries may take, in microseconds.
+static var warm_usec: int = 2000
+
+
+## Entries a [member lazy] bank has not baked yet.
+static func warm_pending() -> int:
+	return _Lazy.pending()
+
+
+## Bakes every pending [member lazy] entry now (a suite, or a loading screen that would rather wait).
+static func warm_all() -> void:
+	_Lazy.step(-1)
 
 
 ## Bakes a stand-in for every id in [param recipes], keyed the way
@@ -255,7 +299,7 @@ static func bank(catalogue: GSAudioCatalogue, recipes: Dictionary, stock: bool =
 		# The id entry stands in for the def as a whole. The sink reads path first, so
 		# this is what answers a def with no variants, and the fallback for one whose
 		# chosen variant has no entry of its own.
-		out[name] = _stock_or_voice(kind, 0, stock)
+		out[name] = _entry(kind, 0, stock, RECIPES.get(kind, RECIPES[Voice.CLICK]), true)
 
 		var paths: Array[String] = []
 		if not def.path.is_empty():
@@ -268,7 +312,7 @@ static func bank(catalogue: GSAudioCatalogue, recipes: Dictionary, stock: bool =
 			var r: Array = RECIPES.get(kind, RECIPES[Voice.CLICK])
 			# Salted by the path, so two variants of one weapon differ -- and the SAME
 			# path always bakes the same bytes, which is what keeps a replay honest.
-			out[p] = _stock_or_voice(kind, hash(p), stock, r)
+			out[p] = _entry(kind, hash(p), stock, r, false)
 
 	if not missing.is_empty():
 		GSLog.warn(
@@ -278,3 +322,13 @@ static func bank(catalogue: GSAudioCatalogue, recipes: Dictionary, stock: bool =
 		)
 
 	return out
+
+
+## One bank entry: baked now, or (with [member lazy]) a queued lazy entry. [param whole] is the id's entry, which
+## [method voice] bakes (no salt), as before.
+static func _entry(kind: int, salt: int, stock: bool, r: Array, whole: bool) -> Variant:
+	if not lazy:
+		return _stock_or_voice(kind, salt, stock, [] if whole else r)
+	var entry := _Lazy.new(kind, salt, stock, r)
+	_Lazy.enqueue(entry)
+	return entry
