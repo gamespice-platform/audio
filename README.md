@@ -4,10 +4,15 @@ Game audio for Godot 4.7+ that decides what is heard, how loud, how many sounds 
 
 GameSpice Audio is an MIT licensed GameSpice addon, written with Claude Code, with a headless suite you run as `res://examples/audio_selftest.tscn`. Sound in the games of [Zee's Games](https://zeesgames.com) comes through it, and those games run on live servers.
 
-## Install
+## Install / Getting started
 
 1. Copy `addons/gs_audio/` and `addons/gs_core/` into your project.
 2. Enable gs-audio in *Project > Project Settings > Plugins*.
+
+```bash
+git clone https://github.com/gamespice-platform/audio
+cp -r audio/addons/gs_audio your-project/addons/   # then enable the plugin (copy gs_core too)
+```
 
 ## Quick start
 
@@ -65,7 +70,7 @@ These are per-sound settings on `GSAudioDef`. The defaults are shown; every one 
 
 When the pool is full the lowest-priority voice is stolen. If nothing has lower priority, the new sound is refused.
 
-## Features
+## What it does
 
 | Feature | What it does |
 | --- | --- |
@@ -124,6 +129,14 @@ Every game in the collection vendors it:
 - [Look At Me](https://zeesgames.com/look-at-me)
 
 The whole collection is at [zeesgames.com](https://zeesgames.com).
+
+## Documentation
+
+- [`docs/design.md`](docs/design.md): design.
+- [`docs/ambience.md`](docs/ambience.md): the mood layer.
+- [`docs/loudness.md`](docs/loudness.md): loudness targets.
+- [`docs/weapons.md`](docs/weapons.md): weapon sounds.
+- [`docs/box-sounds.md`](docs/box-sounds.md): box sounds.
 
 ## Status
 
