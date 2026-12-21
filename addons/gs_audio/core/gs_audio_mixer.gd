@@ -88,6 +88,11 @@ func apply_to_buses() -> PackedStringArray:
 		var linear: float = levels()[bus_name]
 		# Muted rather than -inf dB. Both are silence; one of them is a number that a
 		# later `+ 3.0` turns back into sound.
+		# A loading gate holds Master muted until the game is shown; the sliders must not lift that.
+		if idx == 0 and GSLoadGate.master_mute_held():
+			if linear > 0.0:
+				AudioServer.set_bus_volume_db(idx, linear_to_db(linear))
+			continue
 		AudioServer.set_bus_mute(idx, linear <= 0.0)
 		if linear > 0.0:
 			AudioServer.set_bus_volume_db(idx, linear_to_db(linear))
