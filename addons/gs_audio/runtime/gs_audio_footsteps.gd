@@ -71,9 +71,12 @@ var _ground_query: PhysicsRayQueryParameters3D = null
 var _ground_query_body: int = 0
 
 ## GameSpice Sim's native tick ([code]GSSimAudioSteps[/code]): the same steps to the bit (GameSpice Audio's examples/steps_native_parity),
-## used when the extension is loaded, [member native_enabled] and [member use_native] are on and this node is a
-## plain [GSAudioFootsteps] (a subclass may change any part of a step). On the web, or with no library, the script runs.
+## used when the extension is loaded, [member native_enabled] and [member use_native] are on and no subclass overrides one
+## of [constant HOOKS]. On the web, or with no library, the script runs.
 const NATIVE_CLASS := &"GSSimAudioSteps"
+## What the native tick does itself: a subclass overriding one keeps the script. `surface_under`, `_step` and
+## [signal stepped] run on both paths.
+const HOOKS: PackedStringArray = ["advance", "_grounded", "_ground_hit"]
 ## Whether the native tick is used when present. On by default: the packed native passes hold the bodies' state
 ## and make about four engine calls a body, measured about twice as fast as this script for footsteps and surf
 ## (examples/steps_native_parity prints both).
@@ -156,7 +159,7 @@ func _physics_process(delta: float) -> void:
 		return
 	if manager == null:
 		manager = GSRegistry.get_node_service(GSAudioManager.SERVICE) as GSAudioManager
-	if use_native and native_available() and get_script() == GSAudioFootsteps:
+	if use_native and native_available() and _native_ok():
 		_native_pass(delta)
 		return
 	_native_release()
@@ -165,6 +168,11 @@ func _physics_process(delta: float) -> void:
 			_bodies.erase(body)
 			continue
 		advance(body, delta)
+
+
+## Whether the native tick steps as this node would: no subclass overrides what it does itself.
+func _native_ok() -> bool:
+	return not GSNativeHooks.overridden(self, GSAudioFootsteps, HOOKS, "footsteps")
 
 
 ## [method _physics_process] natively: the same advance over the bodies the native tick holds, the steps played here.

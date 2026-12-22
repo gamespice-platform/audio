@@ -4,6 +4,9 @@ extends GSAudioSlide
 ## The glide of a body surfing a ramp: one quiet looping voice per surfer, louder and higher the
 ## faster it goes (curve and switches in [member rules]). Call [method keep_surfers] each frame. Never on a server.
 
+## [constant GSAudioSlide.HOOKS] and the surf question, which the native gate answers too.
+const SURF_HOOKS: PackedStringArray = ["advance", "out_of_reach", "_worth_asking", "_advance", "_out_of_reach", "_is_surfer"]
+
 var rules: GSAudioSurfRules = GSAudioSurfRules.new()
 
 
@@ -23,7 +26,7 @@ func _worth_asking(playing: bool, speed: float) -> bool:
 
 
 func _native_ok() -> bool:
-	return get_script() == GSAudioSurf
+	return not GSNativeHooks.overridden(self, GSAudioSurf, SURF_HOOKS, "surf sounds")
 
 
 func _native_quiet() -> float:

@@ -76,6 +76,19 @@ On the web the bank is lazy (`GSAudioSynth.lazy`, on by default only there): `ba
 
 `GSAudioManager.shape(handle, volume_scale, pitch_scale)` changes a playing voice's loudness and pitch without restarting it, for a sound whose level is information every frame (an engine following speed and throttle). The scales mean what they mean to `play()`: a linear scale on the def's `gain_db` and a multiplier on the pitch the def rolled at the start, both remembered per handle, so `play(id, v, p)` then `shape(h, v, p)` changes nothing. A pass-through of raw decibels to the sink would make every caller re-add the catalogue's gain and drop its variation each frame. It returns false for a voice that has ended or been stolen, so a caller keeping a loop alive starts it again, and it reaps the ended one on the spot for the reason refusal does. The sink side is `GSAudioSink.shape(handle, volume_db, pitch)`, a no-op on the base class so a sink written before API level 2 still loads; `voice(handle)` reads a voice back (from the engine's own player on the Godot sink, which is what a probe under xvfb wants). Added after mg-dangerous-delivery had to subclass the Godot sink and read its private pool to do this.
 
+### Extending the native passes
+
+With GameSpice Sim loaded, footsteps, slides and surf run in Rust. A game's subclass still takes effect:
+
+| Class | Runs on both paths | Overriding it selects the script |
+| --- | --- | --- |
+| `GSAudioFootsteps` | `stepped`, `surface_under`, `_step`, every property | `advance`, `_grounded`, `_ground_hit` |
+| `GSAudioSlide` | `slide_started`, `slide_stopped`, `surface_under`, `_sound_for`, `_sound_ids`, `_shape`, `_stop` | `advance`, `out_of_reach`, `_worth_asking`, `_advance`, `_out_of_reach` |
+| `GSAudioSurf` | the same | the same and `_is_surfer` |
+| `GSAudioSurfRules` | `shape`, every property and cvar | `is_surfing`, `is_ramp_normal`, `frame_hit` |
+
+The choice is logged once per script on the "native" channel. `use_native = false` on a node, or the class's `native_enabled = false`, selects the script by hand.
+
 ## Deliberately not here
 
 - **Game audio.** A game's own sounds are the game's. The exceptions are the stock footsteps and ambience beds in `stock/`, which are the same files in every game ([loudness.md](loudness.md#the-stock-set)); `GSAudioSynth` is arithmetic and a stand-in, not an asset library: thirteen voices and no way to author a fourteenth from data, on purpose.

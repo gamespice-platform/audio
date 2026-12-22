@@ -41,8 +41,11 @@ var _ground_query_body: int = 0
 
 ## GameSpice Sim's native gate ([code]GSSimAudioSteps[/code]) settles out-of-reach, off, slow or non-sliding bodies natively,
 ## to the bit (examples/steps_native_parity); the rest advance here. Used when the extension is loaded, [member native_enabled]
-## and [member use_native] are on and this is a plain [GSAudioSlide] or [GSAudioSurf]; otherwise (web, no library) the script runs.
+## and [member use_native] are on and no subclass overrides one of [constant HOOKS]; otherwise (web, no library) the script runs.
 const NATIVE_CLASS := &"GSSimAudioSteps"
+## What the native gate decides itself: a subclass overriding one keeps the script. `_sound_for`, `_shape`, `surface_under`,
+## `_stop` and the signals run on both paths.
+const HOOKS: PackedStringArray = ["advance", "out_of_reach", "_worth_asking", "_advance", "_out_of_reach"]
 ## Whether the native gate is used when present. On by default: the packed native passes hold the bodies' state
 ## and make about four engine calls a body, measured about twice as fast as this script for footsteps and surf
 ## (examples/steps_native_parity prints both).
@@ -141,9 +144,9 @@ func _physics_process(delta: float) -> void:
 			_advance(b, delta, false)
 
 
-## Whether the native gate decides as this script would: only for the exact class (a subclass may ask differently).
+## Whether the native gate decides as this node would: no subclass overrides what it does itself.
 func _native_ok() -> bool:
-	return get_script() == GSAudioSlide
+	return not GSNativeHooks.overridden(self, GSAudioSlide, HOOKS, "slide sounds")
 
 
 ## The speed a body not yet playing must reach to be asked, for the native gate; negative asks every body.

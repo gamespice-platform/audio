@@ -12,8 +12,8 @@ extends "selftest/selftest_synth.gd"
 ## godot --headless --path . res://examples/audio_selftest.tscn
 ## [/codeblock]
 
-const SECTIONS := 30
-const CHECKS := 407
+const SECTIONS := 31
+const CHECKS := 411
 
 func _ready() -> void:
 	GSLog.set_level(GSLog.Level.ERROR)
@@ -40,6 +40,7 @@ func _run() -> void:
 	_test_footsteps()
 	_test_slide()
 	_test_surf()
+	_test_native_overrides()
 	_test_shots()
 	_test_pool_prewarm()
 	_test_shot_tail_cap()
@@ -719,6 +720,49 @@ func _test_game_audio() -> void:
 	ga.queue_free()
 	await get_tree().process_frame
 	_check(not is_instance_valid(v3), "idle pooled voices are freed with the node")
+
+
+class LoudSteps extends GSAudioFootsteps:
+	func surface_under(_body: Node3D) -> StringName:
+		return &"metal"
+
+
+class CountedSteps extends GSAudioFootsteps:
+	var asked := 0
+
+	func advance(_body: Node3D, _delta: float) -> void:
+		asked += 1
+
+
+class CountedSurf extends GSAudioSurf:
+	func _is_surfer(_b: Node3D) -> bool:
+		return true
+
+
+class FlatRules extends GSAudioSurfRules:
+	func is_surfing(_body: Node3D) -> bool:
+		return true
+
+
+## A game's override takes effect with the native passes on: a hook the native pass calls stays native, one it replaces runs.
+func _test_native_overrides() -> void:
+	_section("a subclass of the native passes still takes effect")
+	var loud := LoudSteps.new()
+	var counted := CountedSteps.new()
+	var surf := CountedSurf.new()
+	_check(loud._native_ok() and not counted._native_ok(), "only an override of a native step selects the script")
+	_check(not surf._native_ok(), "and a surfer question of the game's own does too")
+	_check(FlatRules.new().native_probe() == null, "rules that answer is_surfing themselves are asked in script")
+	var body := Node3D.new()
+	add_child(body)
+	add_child(counted)
+	counted.track(body)
+	counted._physics_process(0.016)
+	_check(counted.asked == 1, "the overridden advance is called")
+	loud.free()
+	surf.free()
+	counted.free()
+	body.free()
 
 
 func _test_game_audio_bake() -> void:

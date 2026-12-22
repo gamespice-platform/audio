@@ -35,9 +35,11 @@ var _query: PhysicsRayQueryParameters3D = null
 var _query_body: int = 0
 
 ## GameSpice Sim's native probe ([code]GSSimSurfProbe[/code]): the same ray, ramp test and per-frame cache, used when
-## the extension is loaded, [member native_enabled] and [member use_native] are on and these rules are plain
-## [GSAudioSurfRules]. Footsteps and the surf glide share it through [method native_probe].
+## the extension is loaded, [member native_enabled] and [member use_native] are on and no subclass overrides one of
+## [constant HOOKS]. Footsteps and the surf glide share it through [method native_probe].
 const NATIVE_CLASS := &"GSSimSurfProbe"
+## What the native probe answers itself: rules overriding one keep the script.
+const HOOKS: PackedStringArray = ["is_surfing", "is_ramp_normal", "frame_hit"]
 ## Whether the native probe is used when present. On by default: the packed native passes hold the bodies' state
 ## and make about four engine calls a body, measured about twice as fast as this script for footsteps and surf
 ## (examples/steps_native_parity prints both).
@@ -55,7 +57,7 @@ func native_probe() -> Object:
 	if _native == null:
 		if _native_known < 0:
 			_native_known = 1 if ClassDB.class_exists(NATIVE_CLASS) else 0
-		if _native_known != 1 or get_script() != GSAudioSurfRules:
+		if _native_known != 1 or GSNativeHooks.overridden(self, GSAudioSurfRules, HOOKS, "surf rules"):
 			return null
 		_native = ClassDB.instantiate(NATIVE_CLASS)
 	return _native
