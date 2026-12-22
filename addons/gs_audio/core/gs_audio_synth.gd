@@ -40,6 +40,10 @@ const _Lazy := preload("gs_audio_synth_lazy.gd")
 ## of RAM per id is a placeholder that changes how the game runs.
 const RATE := 22050
 
+## gs-sim's sample loop for [method _fill], when the library is installed.
+const NATIVE_CLASS := &"GSSimSynth"
+static var _native: Object
+
 ## The voices this ships, chosen to cover the catalogues that already exist in this family
 ## rather than to be a general instrument set.
 ##
@@ -146,6 +150,8 @@ static func _frames_for(seconds: float) -> int:
 ## ([constant RECIPES]' layout). Returns the oscillator phase after them, which the next slice starts from: a bake in
 ## slices ([member lazy]) is the one-shot bake to the bit.
 static func _fill(data: PackedByteArray, start: int, end: int, phase: float, frames: int, r: Array, salt: int) -> float:
+	if ClassDB.class_exists(NATIVE_CLASS):
+		return _fill_native(data, start, end, phase, frames, r, salt)
 	var from := maxf(1.0, float(r[0]))
 	var to := maxf(1.0, float(r[1]))
 	var ratio := to / from
@@ -181,6 +187,20 @@ static func _fill(data: PackedByteArray, start: int, end: int, phase: float, fra
 		data[index * 2] = value & 0xFF
 		data[index * 2 + 1] = (value >> 8) & 0xFF
 	return phase
+
+
+## [method _fill] through [constant NATIVE_CLASS]; [param data] is refilled in place, as callers hold it.
+static func _fill_native(
+	data: PackedByteArray, start: int, end: int, phase: float, frames: int, r: Array, salt: int
+) -> float:
+	if _native == null:
+		_native = ClassDB.instantiate(NATIVE_CLASS)
+	var recipe := PackedFloat64Array(r)
+	# perf-lint: allow dynamic_call the class exists only with gs-sim installed
+	var out: Array = _native.call(&"fill", data, start, end, phase, frames, RATE, recipe, salt)
+	data.clear()
+	data.append_array(out[0])
+	return out[1]
 
 
 ## [param data] (16-bit little-endian mono at [constant RATE]) as a stream.
