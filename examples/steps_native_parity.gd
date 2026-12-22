@@ -46,7 +46,8 @@ func _ready() -> void:
 	if not _native:
 		var required := OS.get_environment("GS_SIM_REQUIRE_NATIVE") == "1"
 		_line("gs-sim's library is not loaded: the native half is skipped")
-		_check(not required, "GS_SIM_REQUIRE_NATIVE=1 needs the library")
+		# CI has no gs-sim; anywhere else a missing library is a failure, not a skip.
+		_check(not required and OS.has_environment("CI"), "gs-sim's library is loaded")
 		_check(not GSAudioFootsteps.native_available(), "and the script says so (native_available false)")
 		_finish()
 		return
