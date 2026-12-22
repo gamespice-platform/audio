@@ -62,7 +62,7 @@ An unknown id, a file that is not there, a pack still downloading: all refusals,
 
 ### Reaping happens at the point of refusal
 
-Concurrency counts drop when the sink reports a sound finished. `_process` does not run while the tree is paused, so reaping only there left a game silent after its pause menu ([history](history.md#a-pause-menu-silenced-the-game)). `_reap()` runs in `_process` and again where a count is consulted.
+Concurrency counts drop when the sink reports a sound finished. `_process` does not run while the tree is paused, so reaping only there left a game silent after its pause menu ([history](history.md#a-pause-menu-silenced-the-game)). `_reap()` runs in `_process` and again where a count is consulted. A sink whose `reports_ended()` is true (the Godot sink) hands `_process` only the handles that ended (`take_ended()`), with a full `_reap()` once a second for a voice that stopped without a signal; any other sink is asked `is_playing` per voice every frame as before.
 
 ### The synthesiser is consulted after the filesystem, never before
 

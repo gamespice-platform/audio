@@ -389,10 +389,31 @@ func _prewarm_step() -> int:
 	return _prewarm_per_frame - budget
 
 
+## Milliseconds between full sweeps when the sink reports what ended ([method GSAudioSink.reports_ended]): the sweep
+## only catches a voice that stopped without a signal (its player left the tree).
+const SWEEP_MS := 1000
+var _sweep_at_ms := 0
+
+
 func _process(_delta: float) -> void:
-	_reap()
+	if not _playing.is_empty():
+		_reap_ended()
 	if not _prewarm_kinds.is_empty():
 		_prewarm_step()
+
+
+## [method _reap] by what the sink says ended, so a frame costs nothing per voice still sounding.
+func _reap_ended() -> void:
+	if sink == null:
+		return
+	var now := Time.get_ticks_msec()
+	if not sink.reports_ended() or now >= _sweep_at_ms:
+		_sweep_at_ms = now + SWEEP_MS
+		_reap()
+		return
+	for h: int in sink.take_ended():
+		if _playing.has(h):
+			_release(h)
 
 
 ## Drops the book-keeping for anything the sink has finished on its own.

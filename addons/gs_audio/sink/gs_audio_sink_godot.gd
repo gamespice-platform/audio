@@ -41,6 +41,9 @@ var bank: Dictionary = {}
 var _free: Array[Node] = []
 var _busy: Dictionary = {}
 var _next := 1
+## Handles that ended since [method take_ended]; bounded, since a sink used without a manager is never drained.
+var _ended := PackedInt64Array()
+const ENDED_MAX := 256
 
 ## Looping copies of streams, keyed by the stream they were made from. See [method _looped].
 var _loop_copies: Dictionary = {}
@@ -365,6 +368,7 @@ func _take(kind: int, priority: int) -> Node:
 		return null
 	var stolen: Node = (_busy[worst] as Dictionary)["player"]
 	_busy.erase(worst)
+	_note_ended(worst)
 	stolen.call("stop")
 	return stolen
 
@@ -428,6 +432,7 @@ func _on_finished(player: Node) -> void:
 		return
 
 	_busy.erase(handle)
+	_note_ended(handle)
 	# Returned to the pool rather than freed. The whole reason the pool exists.
 	if not _free.has(player):
 		_free.append(player)
@@ -439,6 +444,7 @@ func stop(handle: int) -> void:
 	var entry: Dictionary = _busy[handle]
 	var player: Node = entry["player"]
 	_busy.erase(handle)
+	_note_ended(handle)
 	player.call("stop")
 	if not _free.has(player):
 		_free.append(player)
@@ -447,6 +453,24 @@ func stop(handle: int) -> void:
 func stop_all() -> void:
 	for h in _busy.keys().duplicate():
 		stop(h)
+
+
+func reports_ended() -> bool:
+	return true
+
+
+func take_ended() -> PackedInt64Array:
+	var out := _ended
+	if not out.is_empty():
+		_ended = PackedInt64Array()
+	return out
+
+
+## Past [constant ENDED_MAX] the list starts over: the manager's slow sweep finds what it dropped.
+func _note_ended(handle: int) -> void:
+	if _ended.size() >= ENDED_MAX:
+		_ended.clear()
+	_ended.append(handle)
 
 
 func is_playing(handle: int) -> bool:

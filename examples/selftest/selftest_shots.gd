@@ -203,4 +203,20 @@ func _test_pool_prewarm() -> void:
 	_check(sink.prewarm_players(GSAudioDef.Kind.POSITIONAL_3D, 6, 10) == 4, "and then only up to the wanted count")
 	_check(sink.prewarm_players(GSAudioDef.Kind.FLAT, 20, 20) == 2, "never past capacity (8 in all)")
 	_check(m.prewarm_pool({GSAudioDef.Kind.POSITIONAL_3D: 8}, 2) == 0, "a full pool makes none")
+	var blip := AudioStreamWAV.new()
+	blip.data.resize(4096)
+	sink.bank[&"blip"] = blip
+	var h := sink.play({"id": "blip"})
+	m._playing[h] = &"blip"
+	m._concurrent[&"blip"] = 1
+	m._sweep_at_ms = Time.get_ticks_msec() + 60000
+	m._process(0.0)
+	_check(h != 0 and m.is_playing(h), "a sounding voice is kept without the sink being asked")
+	sink._on_finished((sink._busy[h] as Dictionary)["player"] as Node)
+	m._process(0.0)
+	_check(not m.is_playing(h) and int(m._concurrent[&"blip"]) == 0, "one the sink reports ended is released the next frame")
+	m._playing[999] = &"blip"
+	m._sweep_at_ms = 0
+	m._process(0.0)
+	_check(not m.is_playing(999), "the slow sweep releases a voice that ended with no report")
 	m.queue_free()

@@ -56,6 +56,17 @@ func is_playing(_handle: int) -> bool:
 	return false
 
 
+## Whether [method take_ended] hears of every voice that ends. False (a sink that cannot say) makes the
+## manager ask [method is_playing] for each voice every frame.
+func reports_ended() -> bool:
+	return false
+
+
+## The handles that stopped sounding since the last call (ended, stopped or stolen), and forgets them.
+func take_ended() -> PackedInt64Array:
+	return PackedInt64Array()
+
+
 ## Moves a positional sound that is already playing.
 ##
 ## Separate from [method play] because a sound attached to a moving thing is the common
