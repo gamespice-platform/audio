@@ -18,6 +18,8 @@ var rules: GSShotRules = GSShotRules.new()
 @export var mask := 1
 ## How fast the measured room is followed, per second.
 @export_range(0.1, 20.0, 0.1) var smoothing := 2.5
+## Seconds between the rays and easing of [method step]; the calls between only add up their time. 0 works on every call.
+@export_range(0.0, 0.5, 0.001) var step_seconds := 1.0 / 30.0
 
 signal class_changed(from: StringName, to: StringName)
 
@@ -40,6 +42,11 @@ var _query := PhysicsRayQueryParameters3D.new()
 var _reverb: AudioEffectReverb = null
 var _comb: AudioEffectDelay = null
 var _bus_index := -1
+## Time [method step] has been given since it last worked; below 0 the next call works at once.
+var _banked := -1.0
+## The room (size, openness) and the [method reverb_params] the effects were last written for.
+var _written := Vector2(INF, INF)
+var _written_params := Vector3(INF, INF, INF)
 
 
 ## The unit directions of an n-point fibonacci sphere.
@@ -147,12 +154,19 @@ func ensure_bus() -> GSResult:
 		_reverb = AudioEffectReverb.new()
 		_reverb.dry = 1.0
 		AudioServer.add_bus_effect(_bus_index, _reverb)
+	_written = Vector2(INF, INF)
 	_apply_reverb()
 	return GSResult.success(_bus_index)
 
 
-## Casts [member rays_per_step] rays from [param at] and moves the smoothing on by [param delta].
+## Casts [member rays_per_step] rays from [param at] and moves the smoothing on by [param delta], at most once per
+## [member step_seconds].
 func step(delta: float, at: Vector3, space: PhysicsDirectSpaceState3D) -> void:
+	if _banked >= 0.0 and _banked + delta < step_seconds:
+		_banked += delta
+		return
+	delta += maxf(_banked, 0.0)
+	_banked = 0.0
 	if not rules.enclosure or space == null:
 		_to_outdoor(delta)
 		return
@@ -255,6 +269,15 @@ func _pick_class() -> void:
 
 
 func _apply_reverb() -> void:
+	# A write to an effect takes the audio server's lock, so a room that has settled is not written again.
+	# The answer of reverb_params() is compared, not its inputs: a subclass may work it out from something else.
+	var p := reverb_params()
+	var params := Vector3(p["room_size"], p["damping"], p["wet"])
+	var room := Vector2(size, openness)
+	if room.is_equal_approx(_written) and params.is_equal_approx(_written_params):
+		return
+	_written = room
+	_written_params = params
 	if _comb != null:
 		# The resonance of the room: a short echo at the wall-and-back time, fading out as the room opens.
 		var t := tight()
@@ -265,7 +288,6 @@ func _apply_reverb() -> void:
 		_comb.feedback_level_db = linear_to_db(maxf(0.5 * t, 0.001))
 	if _reverb == null:
 		return
-	var p := reverb_params()
-	_reverb.room_size = p["room_size"]
-	_reverb.damping = p["damping"]
-	_reverb.wet = p["wet"]
+	_reverb.room_size = params.x
+	_reverb.damping = params.y
+	_reverb.wet = params.z

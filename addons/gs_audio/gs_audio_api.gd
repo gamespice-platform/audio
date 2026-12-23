@@ -43,5 +43,6 @@ extends RefCounted
 # 28: GSAudioSynth.lazy, warm_usec, warm_pending() and warm_all(): bank() hands out lazy entries baked a slice per frame (on by default on the web only); GSAudioSinkGodot finishes one on its first play.
 # 29: GSAudioSink.reports_ended() and take_ended(): a sink that says which voices ended is no longer asked is_playing per voice per frame.
 # 30: GSAudioFootsteps.HOOKS, GSAudioSlide.HOOKS, GSAudioSurf.SURF_HOOKS and GSAudioSurfRules.HOOKS: a subclass stays native unless it overrides one of them. Needs GameSpice Core 68.
-const LEVEL := 30
+# 31: GSAudioEnclosure.step_seconds: how often the room is measured (30 times a second; 0 = every frame).
+const LEVEL := 31
 const OLDEST := 1
