@@ -23,8 +23,8 @@ TARGETS = [
     ("charge", -21), ("light", -23), ("smg", -23), ("mpistol", -23), ("magnum", -21), ("rifle", -21), ("carbine", -21),
     ("battle", -21), ("marksman", -20), ("lmg", -21), ("autoshot", -20), ("heavy_fire", -19), ("heavy_far", -27),
     ("sniper", -19), ("shotgun", -19), ("rail", -20), ("launcher", -20), ("grenade", -21), ("explosion", -18),
-    ("impact_flesh", -23), ("impact", -25), ("melee", -22), ("bash", -25), ("swing", -27), ("throw", -27), ("arrow_pass", -29),
-    ("dry", -27), ("equip", -26), ("rack", -23), ("casing", -31), ("pin_pull", -25), ("draw_blade", -27), ("bow_draw", -29),
+    ("impact_flesh", -23), ("impact", -25), ("melee", -22), ("bash", -25), ("swing", -23), ("throw", -24), ("arrow_pass", -29),
+    ("dry", -24), ("equip", -24), ("rack", -23), ("casing", -31), ("pin_pull", -25), ("draw_blade", -27), ("bow_draw", -29),
     ("crossbow_load", -29), ("reload", -25),
 ]
 FAR_OFFSET = -6.0  # a *_far recording sits this far under its close report

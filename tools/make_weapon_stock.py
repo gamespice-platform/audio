@@ -53,6 +53,15 @@ def lp(x, hz, order=2):
     return signal.lfilter(b, a, x)
 
 
+def hp(x, hz, order=4):
+    """Cut what a blade's air movement does to a close microphone: a sub-bass push no speaker plays, which
+    peak-normalising then spends the whole file on."""
+    if not hz:
+        return x
+    sos = signal.butter(order, hz / (RATE / 2), "high", output="sos")
+    return signal.sosfiltfilt(sos, x).astype(np.float32)
+
+
 def pitch(x, semitones):
     """Resample so the sound is shorter and higher (or longer and lower): tape-style."""
     if semitones == 0:
@@ -88,15 +97,15 @@ def trim_ends(x, floor=0.02):
     return x[max(0, m[0] - int(0.004 * RATE)):m[-1] + 1]
 
 
-def shots(path, length, picks=None, rel=0.25, gap=0.2):
+def shots(path, length, picks=None, rel=0.25, gap=0.2, cut_hz=0, pre=0.008):
     """Each onset in the file, cut to length s (or the next onset), as separate arrays."""
-    x = load(path)
+    x = hp(load(path), cut_hz)
     on = onsets(x, rel, gap)
     out = []
     for i, o in enumerate(on):
         if picks is not None and i not in picks:
             continue
-        start = max(0, o - int(0.008 * RATE))
+        start = max(0, o - int(pre * RATE))
         end = min(len(x), o + int(length * RATE))
         if i + 1 < len(on):
             end = min(end, on[i + 1] - int(0.02 * RATE))
@@ -115,17 +124,15 @@ def firearm(folder, file, length, picks=None, semis=0):
     return lambda src: [pitch(s, semis) for s in shots(os.path.join(src, p), length, picks)]
 
 
-def oga(*rel, length=1.5, semis=0, mode="whole", picks=None, floor=0.02):
+def oga(*rel, length=1.5, semis=0, mode="whole", picks=None, floor=0.02, cut_hz=0, pre=0.008):
     def go(src):
         out = []
         for pattern in rel:
             for p in sorted(glob.glob(os.path.join(src, pattern))):
                 if mode == "whole":
-                    parts = whole(p, length, floor)
-                elif mode == "events":
-                    parts = shots(p, length, picks, rel=0.2, gap=0.12)
+                    parts = whole(p, length, floor)  # cut_hz: events only
                 else:
-                    parts = shots(p, length, picks, rel=0.2, gap=0.12)
+                    parts = shots(p, length, picks, rel=0.2, gap=0.12, cut_hz=cut_hz, pre=pre)
                 out += [pitch(s, semis) for s in parts]
         return out
     return go
@@ -142,6 +149,19 @@ def layered(base, thump):
             mix = s.copy()
             mix[:len(t)] += t * amount * (np.max(np.abs(s)) + 1e-9)
             out.append(mix)
+        return out
+    return go
+
+
+def settle(base, tau=0.09, after=0.08):
+    """Fade each shot's room noise away after its loudest moment, so a short whoosh does not drag a hiss."""
+    def go(src):
+        out = []
+        for s in base(src):
+            w = int(0.02 * RATE)
+            peak = int(np.argmax(np.convolve(s * s, np.ones(w) / w, "same")))
+            t = np.maximum(0.0, (np.arange(len(s)) - peak) / RATE - after)
+            out.append((s * np.exp(-t / tau)).astype(np.float32))
         return out
     return go
 
@@ -265,10 +285,10 @@ SPECS = {
                               oga("theremin/Zane's Theremin Lasers/Short/*.wav", length=0.45))),
     "charge_fire": (-3.0, oga(JC + "Heavy Plasma Shot_0[1-4].wav", length=0.8)),
     # melee: blades and axes swung, the heavy and the light
-    "swing": (-6.0, chain(oga(M2 + "/Dagger Swing.wav", M2 + "/Seax Swing.wav", M2 + "/Sabre Swing.wav",
-                              M1 + "/Katana Swing.wav", length=0.7, mode="events"))),
-    "swing_heavy": (-4.0, oga(M2 + "/Axe Swing.wav", M2 + "/Spear Swing.wav", length=0.9, mode="events", semis=-1)),
-    "throw": (-9.0, oga(M2 + "/Dagger Swing.wav", M2 + "/Spear Swing.wav", length=0.6, mode="events", semis=-5)),
+    "swing": (-6.0, settle(oga(M2 + "/Dagger Swing.wav", M2 + "/Seax Swing.wav", M2 + "/Sabre Swing.wav",
+                              M1 + "/Katana Swing.wav", length=0.3, mode="events", cut_hz=220, pre=0.07))),
+    "swing_heavy": (-4.0, settle(oga(M2 + "/Axe Swing.wav", M2 + "/Spear Swing.wav", length=0.42, mode="events", semis=-3, cut_hz=150, pre=0.08), tau=0.12, after=0.12)),
+    "throw": (-9.0, settle(oga(M2 + "/Dagger Swing.wav", M2 + "/Spear Swing.wav", length=0.32, mode="events", semis=-2, cut_hz=200, pre=0.07))),
     "bash": (-3.0, oga(K + "/impactPunch_heavy_00[0-4].ogg", K + "/impactWood_heavy_00[0-1].ogg", length=0.5)),
     # what a hit sounds like
     "impact": (-8.0, oga(K + "/impactGeneric_light_00[0-4].ogg", K + "/impactPlate_light_00[0-1].ogg", length=0.3)),
