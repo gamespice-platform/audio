@@ -38,7 +38,6 @@ var _probe_answers: Array = [[], []]
 func _ready() -> void:
 	GSLog.set_level(GSLog.Level.ERROR)
 	_line("gs-audio native step, slide and surf parity")
-	# The native path is off by default (slower than the script); this suite is what it is kept honest by.
 	GSAudioFootsteps.native_enabled = true
 	GSAudioSlide.native_enabled = true
 	GSAudioSurfRules.native_enabled = true
@@ -338,6 +337,9 @@ func _compare() -> void:
 		(b[node] as GSAudioSlide).native_sync()
 		_compare_state(node + " state", (a[node] as GSAudioSlide)._bodies, (b[node] as GSAudioSlide)._bodies,
 			["last", "on", "handle", "surface"])
+	# Every voice as it sounds now: level, pitch and position after the loops were shaped and moved.
+	if sa._playing != sb._playing:
+		_diff("voices", "%s against %s" % [sa._playing, sb._playing])
 
 
 func _compare_state(what: String, da: Dictionary, db: Dictionary, fields: Array) -> void:
@@ -356,7 +358,7 @@ func _compare_state(what: String, da: Dictionary, db: Dictionary, fields: Array)
 
 
 func _report_run() -> void:
-	for what in ["signals", "plays", "footstep state", "slide state", "surf state"]:
+	for what in ["signals", "plays", "footstep state", "slide state", "surf state", "voices"]:
 		_check(not _diffs.has(what), "%s equal after every tick %s" % [what, _diffs.get(what, "")])
 	_check(int(_counts["step"]) > 50 and int(_counts["slide"]) > 20 and int(_counts["surf"]) > 2,
 		"over a run that steps, slides and surfs (%d steps, %d slide and %d surf starts and stops, %d plays)" % [
@@ -368,6 +370,9 @@ func _report_run() -> void:
 		"and rig B really ran natively (footsteps, slide and surf probe)")
 	_check((_rigs[0]["steps"] as GSAudioFootsteps)._native == null and (_rigs[0]["rules"] as GSAudioSurfRules)._native == null,
 		"while rig A never did")
+	_check(slide_b._native_shapes == 1 and (_rigs[1]["surf"] as GSAudioSlide)._native_shapes == 1,
+		"and rig B's loops were shaped natively")
+	_check_own_curve()
 	for k in 3:
 		_line("   time  %s: script %.1f us/tick, native %.1f us/tick (%d bodies)" % [
 			["footsteps", "slide", "surf"][k], float(_usec[0][k]) / TICKS, float(_usec[1][k]) / TICKS, BODIES])
@@ -380,6 +385,45 @@ func _report_run() -> void:
 			p.add_child(s)
 		add_child(p)
 		_probes.append(p)
+
+
+## A game's own loudness curve: the gate stays native and the level comes from the game's `_shape`.
+class HalfSlide extends GSAudioSlide:
+	var asked: int = 0
+	func _shape(_speed: float, _loudness: float) -> Vector2:
+		asked += 1
+		return Vector2(0.5, 1.25)
+
+
+class LowRules extends GSAudioSurfRules:
+	func shape(_speed: float) -> Vector2:
+		return Vector2(0.5, 0.5)
+
+
+func _check_own_curve() -> void:
+	var m := _manager_for_rig()
+	var body := Node3D.new()
+	add_child(body)
+	var slide := HalfSlide.new()
+	var surf := GSAudioSurf.new()
+	surf.rules = LowRules.new()
+	var pitches: Array[float] = []
+	for n: GSAudioSlide in [slide, surf]:
+		n.manager = m
+		n.reach = 0.0
+		add_child(n)
+		n.set_physics_process(false)
+		n.track(body, func() -> bool: return true)
+		for k in 3:
+			body.global_position.x += 0.1
+			n._physics_process(1.0 / 60.0)
+		var voice: Dictionary = (m.sink as GSAudioSinkNull)._playing.get(int(n._bodies[body]["handle"]), {})
+		pitches.append(float(voice.get("pitch", 0.0)))
+	_check(slide._native_owns and slide.asked == 3 and surf._native_owns and surf._native_shapes == 0,
+		"a subclass's _shape and the rules' own shape are asked with the native gate on")
+	_check(pitches[0] > pitches[1] * 2.0, "and their pitches are what plays %s" % [pitches])
+	for n: Node in [slide, surf, body]:
+		n.free()
 
 
 func _probe_round() -> void:

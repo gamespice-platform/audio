@@ -87,6 +87,8 @@ With GameSpice Sim loaded, footsteps, slides and surf run in Rust. A game's subc
 | `GSAudioSurf` | the same | the same and `_is_surfer` |
 | `GSAudioSurfRules` | `shape`, every property and cvar | `is_surfing`, `is_ramp_normal`, `frame_hit` |
 
+Overriding a loop's curve (`_shape`, or `shape` of the rules) keeps the native pass: Rust then leaves the level and pitch out of its answer and the script asks the override. An older GameSpice Sim without `slide_step` runs slides and surf in script.
+
 The choice is logged once per script on the "native" channel. `use_native = false` on a node, or the class's `native_enabled = false`, selects the script by hand.
 
 ## Deliberately not here

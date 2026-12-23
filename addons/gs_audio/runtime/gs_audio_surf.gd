@@ -7,6 +7,9 @@ extends GSAudioSlide
 ## [constant GSAudioSlide.HOOKS] and the surf question, which the native gate answers too.
 const SURF_HOOKS: PackedStringArray = ["advance", "out_of_reach", "_worth_asking", "_advance", "_out_of_reach", "_is_surfer"]
 
+## The rules' half of the curve, beside [constant GSAudioSlide.CURVE_HOOKS].
+const RULES_CURVE_HOOKS: PackedStringArray = ["shape"]
+
 var rules: GSAudioSurfRules = GSAudioSurfRules.new()
 
 
@@ -47,6 +50,27 @@ func _native_surfer(body: Node3D, sliding: Callable) -> bool:
 
 func _native_surfing_on() -> bool:
 	return rules.enabled
+
+
+# The rules [member _native_shapes] was worked out for: a game may swap [member rules].
+var _curve_rules: GSAudioSurfRules = null
+
+
+## Quiet and full speed, low and high pitch, the rules' volume and the slider; empty when a subclass swaps
+## [method _shape] or the rules swap [method GSAudioSurfRules.shape].
+func _native_curve() -> void:
+	if _curve_rules != rules:
+		_curve_rules = rules
+		_native_shapes = 0 if GSNativeHooks.overridden(self, GSAudioSurf, CURVE_HOOKS, "surf curve") \
+			or GSNativeHooks.overridden(rules, GSAudioSurfRules, RULES_CURVE_HOOKS, "surf rules curve") else 1
+	_native_shape.resize(6 * _native_shapes)
+	if _native_shapes == 1:
+		_native_shape[0] = rules.quiet_speed
+		_native_shape[1] = rules.full_speed
+		_native_shape[2] = rules.pitch_low
+		_native_shape[3] = rules.pitch_high
+		_native_shape[4] = rules.volume
+		_native_shape[5] = volume
 
 
 var _glide_ids: Array[StringName] = [GSAudioStock.SURF_GLIDE_ID]

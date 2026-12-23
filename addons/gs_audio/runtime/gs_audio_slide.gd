@@ -34,7 +34,7 @@ var reach_margin: float = 4.0
 # body -> {last, handle, surface, sliding: Callable, opts}
 var _bodies: Dictionary = {}
 ## The read-only empty state a missing body looks up as (no fresh dictionary per call).
-const _NONE := {}
+const _NONE: Dictionary[String, Variant] = {}
 ## One ray query reused by [method surface_under], its exclude list rebuilt only when the body changes.
 var _ground_query: PhysicsRayQueryParameters3D = null
 var _ground_query_body: int = 0
@@ -46,6 +46,8 @@ const NATIVE_CLASS := &"GSSimAudioSteps"
 ## What the native gate decides itself: a subclass overriding one keeps the script. `_sound_for`, `_shape`, `surface_under`,
 ## `_stop` and the signals run on both paths.
 const HOOKS: PackedStringArray = ["advance", "out_of_reach", "_worth_asking", "_advance", "_out_of_reach"]
+## Overriding this one keeps the native gate; only the loops' level and pitch are asked of the script then.
+const CURVE_HOOKS: PackedStringArray = ["_shape"]
 ## Whether the native gate is used when present. On by default: the packed native passes hold the bodies' state
 ## and make about four engine calls a body, measured about twice as fast as this script for footsteps and surf
 ## (examples/steps_native_parity prints both).
@@ -55,18 +57,21 @@ var use_native: bool = true
 static var _native_known: int = -1
 var _native: Object = null
 # Whether the native gate holds every body's `last` instead of [member _bodies] (loaded once by
-# [method _native_load], kept until the tracked set changes: [method _native_release]). `on` stays in
-# [member _bodies]; the gate gets a copy after each pass.
+# [method _native_load], kept until the tracked set changes: [method _native_release]). It follows `on` by its own
+# answers; [member _native_on] corrects it only where the script decided otherwise.
 var _native_owns: bool = false
 var _native_keys: Array = []
 var _native_on := PackedInt32Array()
 var _native_args := PackedFloat64Array()
+# What `slide_step` shapes loops with ([method _native_curve]); empty while the script's [method _shape] is asked.
+var _native_shape := PackedFloat64Array()
+var _native_shapes: int = -1
 
 
-## Whether gs-sim's native audio tick is loaded and enabled.
+## Whether gs-sim's native audio tick is loaded and enabled. A library older than `slide_step` runs the script.
 static func native_available() -> bool:
 	if _native_known < 0:
-		_native_known = 1 if ClassDB.class_exists(NATIVE_CLASS) else 0
+		_native_known = 1 if ClassDB.class_exists(NATIVE_CLASS) and ClassDB.class_has_method(NATIVE_CLASS, &"slide_step") else 0
 	return native_enabled and _native_known == 1
 
 
@@ -75,10 +80,11 @@ func track(body: Node3D, sliding: Callable, opts: Dictionary = {}) -> void:
 	if body == null or _bodies.has(body):
 		return
 	_native_release()
-	_bodies[body] = {
+	var st: Dictionary[String, Variant] = {
 		"last": body.global_position if body.is_inside_tree() else Vector3.ZERO,
 		"handle": 0, "surface": &"", "sliding": sliding, "opts": opts,
 	}
+	_bodies[body] = st
 
 
 ## Follows exactly these bodies (dropping the rest), once a frame, like [method GSAudioFootsteps.keep].
@@ -170,19 +176,34 @@ func _native_surfing_on() -> bool:
 	return true
 
 
+## Fills [member _native_shape] with the numbers of [method _shape] (quiet and full speed, pitch drop, volume), or
+## empties it when a subclass swaps the curve; that subclass's [method _shape] is asked then.
+func _native_curve() -> void:
+	if _native_shapes < 0:
+		_native_shapes = 0 if GSNativeHooks.overridden(self, GSAudioSlide, CURVE_HOOKS, "slide curve") else 1
+	_native_shape.resize(4 * _native_shapes)
+	if _native_shapes == 1:
+		_native_shape[0] = quiet_speed
+		_native_shape[1] = full_speed
+		_native_shape[2] = min_pitch_drop
+		_native_shape[3] = volume
+
+
 ## [method _physics_process] with the native gate: what it leaves (a freed or out-of-tree body, a loop to stop out of
-## reach, a body to advance or to stop) is handled here, in order.
+## reach, a sliding body with its speed, level and pitch, one to stop) is handled here, in order.
 func _native_pass(delta: float, reach_sq: float, ear: Vector3) -> void:
 	if _native == null:
 		_native = ClassDB.instantiate(NATIVE_CLASS)
 	if not _native_owns:
 		_native_load()
 	var keys := _native_keys
-	var rest: PackedFloat64Array = _native.call(&"slide_tick", delta, reach_sq, ear, enabled, _native_quiet(),
-		_native_probe(), _native_args, _native_surfing_on())
+	_native_curve()
+	var rest: PackedFloat64Array = _native.call(&"slide_step", delta, reach_sq, ear, enabled, _native_quiet(),
+		_native_probe(), _native_args, _native_surfing_on(), _native_shape)
+	var curve := not _native_shape.is_empty()
 	_native_on.clear()
 	var dropped := false
-	for j in range(0, rest.size(), 5):
+	for j in range(0, rest.size(), 8):
 		var i := int(rest[j])
 		var code := int(rest[j + 1])
 		var body: Variant = keys[i]
@@ -203,9 +224,10 @@ func _native_pass(delta: float, reach_sq: float, ear: Vector3) -> void:
 		elif code == 4:
 			_stop(b)
 		else:
-			st["last"] = Vector3(rest[j + 2], rest[j + 3], rest[j + 4])
-			_advance(b, delta, code == 3)
-		_native_on.append(i * 2 + (1 if bool(st.get("on", false)) else 0))
+			_ride(b, st, Vector3(rest[j + 5], rest[j + 6], rest[j + 7]), rest[j + 2], curve, rest[j + 3], rest[j + 4])
+		var on := bool(st.get("on", false))
+		if on != (code == 3):
+			_native_on.append(i * 2 + (1 if on else 0))
 	if _native_owns and not dropped and not _native_on.is_empty():
 		_native.call(&"slide_on", _native_on)
 
@@ -317,7 +339,15 @@ func _advance(body: Node3D, delta: float, asked: bool) -> void:
 		if on:
 			_stop(body)
 		return
-	var opts: Dictionary = st["opts"]
+	_ride(body, st, pos, speed, false, 0.0, 0.0)
+
+
+## A sliding body's loop this tick: started, moved to another surface's, or shaped and carried along. With
+## [param shaped_natively], [param level] (before the body's `loudness`) and [param pitch] stand for [method _shape].
+func _ride(body: Node3D, st: Dictionary[String, Variant], pos: Vector3, speed: float, shaped_natively: bool, level: float,
+		pitch: float) -> void:
+	var on: bool = st.get("on", false)
+	var opts: Dictionary = st["opts"]  # perf-lint: allow untyped_array the caller's own dictionary, read live as before
 	var surface: StringName = opts.get("surface", &"")
 	if surface == &"":
 		surface = surface_under(body)
@@ -330,18 +360,18 @@ func _advance(body: Node3D, delta: float, asked: bool) -> void:
 		st["handle"] = 0
 		if not restart:
 			slide_started.emit(body, surface)
-	var shaped := _shape(speed, float(opts.get("loudness", 1.0)))
-	var vol: float = shaped.x
-	var pitch: float = shaped.y
 	if manager == null:
 		return
+	var loudness := float(opts.get("loudness", 1.0))
+	var shaped := Vector2(level * loudness, pitch) if shaped_natively else _shape(speed, loudness)
+	var vol: float = shaped.x
 	var h: int = int(st["handle"])
-	if h != 0 and manager.shape(h, vol, pitch):
+	if h != 0 and manager.shape(h, vol, shaped.y):
 		manager.move(h, pos)
 		return
 	if vol <= 0.0:
 		return
-	st["handle"] = manager.play_at(_sound_for(surface), pos, vol, pitch)
+	st["handle"] = manager.play_at(_sound_for(surface), pos, vol, shaped.y)
 
 
 ## Whether to ask the body's `sliding` callable this tick; false reads as "not sliding". A subclass skips the question
