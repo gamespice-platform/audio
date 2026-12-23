@@ -9,6 +9,7 @@ const INDOOR_HALL := &"indoor_hall"
 const INDUSTRIAL := &"industrial"
 const CAVE_TUNNEL := &"cave_tunnel"
 const SNOW_WIND := &"snow_wind"
+const OPEN_AIR := &"open_air"
 const SWAMP := &"swamp"
 const CITY_RUINS := &"city_ruins"
 const INTERIOR_HORROR := &"interior_horror"
@@ -17,7 +18,8 @@ const INTERIOR_HORROR := &"interior_horror"
 const KEYWORDS := [
 	[INTERIOR_HORROR, ["spooky", "infested", "zombie", "horror", "haunt", "ghost", "creep", "eerie", "morgue", "cellblock", "asylum", "chapel", "grave", "scary", "prison", "laborat", "_lab", "hospital", "manor", "goth"]],
 	[CAVE_TUNNEL, ["cave", "tunnel", "mine", "drip", "sewer", "canal", "cellar", "basement", "underground", "crypt", "cavern", "pipe"]],
-	[SNOW_WIND, ["snow", "wind", "frozen", "arctic", "antarctic", "blizzard", "mountain", "gust"]],
+	[SNOW_WIND, ["snow", "frozen", "arctic", "antarctic", "blizzard", "mountain"]],
+	[OPEN_AIR, ["wind", "gust", "desert", "breeze"]],
 	[SWAMP, ["swamp", "marsh", "bog", "jungle", "slime", "river", "lake", "pond", "frog", "bubbl", "water"]],
 	[INDUSTRIAL, ["industr", "factory", "machine", "generator", "turbine", "engine", "steam", "refinery", "transformer", "airconditioner", "boiler", "warehouse", "tank", "gas", "metal"]],
 	[CITY_RUINS, ["city", "town", "street", "rain", "storm", "siren", "ruin", "highway", "traffic", "urban", "alley", "mall", "plaza"]],

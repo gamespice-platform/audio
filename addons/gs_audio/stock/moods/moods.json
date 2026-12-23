@@ -1,6 +1,39 @@
 {
  "format": 1,
  "moods": {
+  "open_air": {
+   "volume": 1.0,
+   "beds": [
+    {
+     "file": "open_air/breeze_a.ogg",
+     "volume": 0.42
+    },
+    {
+     "file": "open_air/breeze_b.ogg",
+     "volume": 0.24
+    }
+   ],
+   "oneshots": [
+    {
+     "files": [
+      "outdoor_night/creak.ogg"
+     ],
+     "interval": [
+      120,
+      300
+     ],
+     "volume": 0.18,
+     "pitch": [
+      0.92,
+      1.08
+     ],
+     "distance": [
+      15,
+      40
+     ]
+    }
+   ]
+  },
   "outdoor_night": {
    "volume": 1.0,
    "beds": [

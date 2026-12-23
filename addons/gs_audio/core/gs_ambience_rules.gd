@@ -21,7 +21,7 @@ const VARS := {
 	"indoor": ["ambient_indoor", 1.0, 0.0, 1.0, true,
 		"Under a roof the ambience crossfades to the map's indoor mood: 1 on, 0 keeps the outdoor mood everywhere."],
 	"mood": ["ambient_mood", "", null, null, true,
-		"Forces one mood on every map (outdoor_night, indoor_hall, industrial, cave_tunnel, snow_wind, swamp, city_ruins, interior_horror, or your own). Empty lets each map choose."],
+		"Forces one mood on every map (open_air, outdoor_night, indoor_hall, industrial, cave_tunnel, snow_wind, swamp, city_ruins, interior_horror, or your own). Empty lets each map choose."],
 	"allowed": ["ambient_allowed", "", null, null, true,
 		"Comma-separated moods a map may use; empty allows all."],
 	"dir": ["ambient_dir", "", null, null, false,

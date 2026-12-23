@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Builds amb_wind.ogg and amb_outdoor.ogg from the CC0 park recordings by Thimras
+# Builds amb_outdoor.ogg from the CC0 park recordings by Thimras
 # (https://opengameart.org/content/park-ambiences). Usage: make_real_beds.sh <dir with park_ambience_{wind,birds}.wav>
 set -euo pipefail
 src=${1:?directory with park_ambience_wind.wav and park_ambience_birds.wav}
@@ -16,5 +16,5 @@ bed() { # name file start seconds
   ffmpeg -v error -y -i "$tmp/loop.wav" -af "volume=${gain}dB,alimiter=limit=0.7:level=disabled" -c:a libvorbis -q:a 2 "$out/$1.ogg"
   rm -rf "$tmp"
 }
-bed amb_wind park_ambience_wind.wav 100 36
+# amb_wind.ogg is built by make_wind_beds.sh.
 bed amb_outdoor park_ambience_birds.wav 40 36

@@ -39,7 +39,7 @@ Every file here is derived from a CC0 (public domain dedication) recording: norm
 | `indoor_hall/creak_a.ogg`, `city_ruins/creak.ogg` | [wood_cracking_01.ogg](https://opengameart.org/content/100-cc0-metal-and-wood-sfx) | rubberduck | CC0 |
 | `indoor_hall/creak_b.ogg`, `industrial/creak.ogg` | [wood_cracking_02.ogg](https://opengameart.org/content/100-cc0-metal-and-wood-sfx) | rubberduck | CC0 |
 | `outdoor_night/crickets.ogg` | [crickets_night_loop.mp3](https://opengameart.org/content/crickets-ambient-noise-loopable) | Wolfgang_ | CC0 |
-| `outdoor_night/wind.ogg`, `snow_wind/wind_c.ogg` | [mild_wind_loop.ogg](https://opengameart.org/content/mild-wind-background-noise) | Bashar3A | CC0 |
+| `open_air/breeze_a.ogg`, `open_air/breeze_b.ogg`, `outdoor_night/wind.ogg`, `snow_wind/wind_c.ogg` | [park_ambience_wind.wav](https://opengameart.org/content/park-ambiences), by `tools/make_wind_beds.sh` | Thimras | CC0 |
 | `snow_wind/wind_a.ogg` | [wind1.ogg](https://opengameart.org/content/wind1) | Luke.RUSTLTD | CC0 |
 | `snow_wind/wind_b.ogg` | [wind3.ogg](https://opengameart.org/content/wind1) | Luke.RUSTLTD | CC0 |
 | `swamp/atmosphere_a.ogg` | [swamp_atmosphere_1.ogg](https://opengameart.org/content/swamp-environment-audio) | LokiF | CC0 |

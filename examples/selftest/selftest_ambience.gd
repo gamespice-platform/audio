@@ -331,6 +331,7 @@ func _creepy_config_and_votes(amb: GSAmbience) -> void:
 
 	_check(GSAmbienceMoods.vote(["d1_town.Street", "canals_slime_outside", "storm_rain"]) == GSAmbienceMoods.CITY_RUINS, "soundscape names vote for a mood")
 	_check(GSAmbienceMoods.vote(["prison.general_dripping_tunnel", "coast.util_windgusts"]) == GSAmbienceMoods.INTERIOR_HORROR, "the first table row breaks a tie")
+	_check(GSAmbienceMoods.vote(["coast.util_windgusts"]) == GSAmbienceMoods.OPEN_AIR, "wind alone is the open-air breeze")
 	_check(GSAmbienceMoods.vote(["xyzzy"], &"indoor_hall") == &"indoor_hall", "and a name that matches nothing gives the fallback")
 	_check(GSAmbienceMoods.vote(GSAmbienceMoods.names_in({"soundscapes": [{"soundscape": "bedroom_rain"}], "ambient": [{"message": "ambient/wind/windgust.wav", "stand_in": "wind"}]})) != &"", "a map's sounds block is read for names")
 
@@ -403,7 +404,7 @@ func _test_ambience_director() -> void:
 	add_child(d)
 	var made := d.setup()
 	d.ambient.set_process(false)
-	_check(made.ok and d.has_moods() and d.ambient.mood_names().size() == 8, "the stock set loads all eight moods")
+	_check(made.ok and d.has_moods() and d.ambient.mood_names().size() == 9, "the stock set loads all nine moods")
 	_check(GSAudioStock.moods_directory().ends_with("stock/moods") and FileAccess.file_exists(GSAudioStock.moods_directory() + "/CREDITS.md"), "the stock set is credited beside its files")
 	d.on_map(&"unknown_1")
 	_check(d.mood_for_map()["mood"] == &"industrial" and d.mood_for_map()["why"] == "default", "an unknown map gets the default")

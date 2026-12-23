@@ -9,7 +9,7 @@ const CHANNEL := "audio.ambience.director"
 
 ## What plays under a roof when a map names no indoor mood: the open moods give way to a room tone.
 const DEFAULT_INDOOR_OF := {
-	&"outdoor_night": &"indoor_hall", &"snow_wind": &"indoor_hall", &"swamp": &"indoor_hall", &"city_ruins": &"indoor_hall",
+	&"open_air": &"indoor_hall", &"outdoor_night": &"indoor_hall", &"snow_wind": &"indoor_hall", &"swamp": &"indoor_hall", &"city_ruins": &"indoor_hall",
 }
 
 var manager: GSAudioManager = null
