@@ -80,8 +80,44 @@ func _advance() -> void:
 		_probe_frame += 1
 		if _probe_frame >= PROBE_FRAMES:
 			_report_probes()
+			_check_room()
 			_phase = 2
 			_finish()
+
+
+## A game's enclosure that reads every ray itself.
+class HeardRoom extends GSAudioEnclosure:
+	var heard := PackedFloat64Array()
+
+	func feed(distance: float) -> void:
+		heard.append(distance)
+		super(distance)
+
+
+## The enclosure's rays by the library against the script's, to the bit, from seeded places in the world.
+func _check_room() -> void:
+	_section("the enclosure's room rays")
+	if not ClassDB.class_exists(GSAudioEnclosure.NATIVE_CLASS):
+		_line("this library has no %s: skipped" % GSAudioEnclosure.NATIVE_CLASS)
+		return
+	var space := get_viewport().find_world_3d().direct_space_state
+	var rooms: Array[HeardRoom] = [HeardRoom.new(), HeardRoom.new()]
+	for i in 200:
+		var at := Vector3(_rng.randf_range(-50.0, 50.0), _rng.randf_range(0.2, 9.0), _rng.randf_range(-50.0, 50.0))
+		for r in 2:
+			GSAudioEnclosure.native_enabled = r == 1
+			rooms[r].step(0.05, at, space)
+	GSAudioEnclosure.native_enabled = true
+	var hits := 0
+	for distance in rooms[0].heard:
+		hits += int(distance >= 0.0)
+	_check(rooms[1]._native != null and rooms[0]._native == null, "one room cast natively, one in script")
+	_check(hits > 50 and rooms[0].heard.count(-1.0) > 50 and rooms[0].heard == rooms[1].heard,
+		"%d rays (%d hits) answer the same" % [rooms[0].heard.size(), hits])
+	_check(rooms[0].size == rooms[1].size and rooms[0].openness == rooms[1].openness, "and the same room is heard")
+	_check(rooms[1].heard.size() == 200 * rooms[1].rays_per_step, "an overridden feed gets every native ray")
+	for room in rooms:
+		room.free()
 
 
 func _finish() -> void:

@@ -66,6 +66,18 @@ var _native_args := PackedFloat64Array()
 # What `slide_step` shapes loops with ([method _native_curve]); empty while the script's [method _shape] is asked.
 var _native_shape := PackedFloat64Array()
 var _native_shapes: int = -1
+# Whether this node's script overrides a hook (-1: not asked yet); asked once, a script's methods do not change.
+var _hooked: int = -1
+
+## Physics ticks [method _physics_process] keeps an answer of [method reach_squared] when the reach comes from the
+## catalogue (a lookup per loop); 1 asks every tick. A change of [member reach], [member reach_margin], [member manager]
+## or its catalogue is seen at once, a loop's edited max_distance within this many ticks.
+var reach_every: int = 30
+var _reach_left: int = 0
+var _reach_sq: float = 0.0
+var _reach_for := Vector2.INF
+var _reach_catalogue: GSAudioCatalogue = null
+var _reach_defs: int = -1
 
 
 ## Whether gs-sim's native audio tick is loaded and enabled. A library older than `slide_step` runs the script.
@@ -130,7 +142,7 @@ func _physics_process(delta: float) -> void:
 		return
 	if manager == null:
 		manager = GSRegistry.get_node_service(GSAudioManager.SERVICE) as GSAudioManager
-	var reach_sq := reach_squared()
+	var reach_sq := _reach_kept()
 	var ear := manager.listener_position if manager != null else Vector3.ZERO
 	if use_native and native_available() and _native_ok():
 		_native_pass(delta, reach_sq, ear)
@@ -151,8 +163,11 @@ func _physics_process(delta: float) -> void:
 
 
 ## Whether the native gate decides as this node would: no subclass overrides what it does itself.
+# hot-script: asks the script's own overrides once, then returns the kept answer
 func _native_ok() -> bool:
-	return not GSNativeHooks.overridden(self, GSAudioSlide, HOOKS, "slide sounds")
+	if _hooked < 0:
+		_hooked = 1 if GSNativeHooks.overridden(self, GSAudioSlide, HOOKS, "slide sounds") else 0
+	return _hooked == 0
 
 
 ## The speed a body not yet playing must reach to be asked, for the native gate; negative asks every body.
@@ -277,6 +292,23 @@ func _native_release() -> void:
 	native_sync()
 	_native_owns = false
 	_native_keys = []
+
+
+## [method reach_squared] as [method _physics_process] uses it, kept for [member reach_every] ticks.
+# hot-script: compares four kept values; reach_squared() may be overridden, so a script answers it
+func _reach_kept() -> float:
+	var catalogue: GSAudioCatalogue = manager.catalogue if manager != null else null
+	var defs := catalogue.defs.size() if catalogue != null else 0
+	var asked := Vector2(reach, reach_margin)
+	_reach_left -= 1
+	if _reach_left > 0 and catalogue == _reach_catalogue and defs == _reach_defs and asked == _reach_for:
+		return _reach_sq
+	_reach_left = reach_every
+	_reach_catalogue = catalogue
+	_reach_defs = defs
+	_reach_for = asked
+	_reach_sq = reach_squared()
+	return _reach_sq
 
 
 ## [member reach] squared as this frame uses it; 0 when every body is asked (no manager, no catalogue,

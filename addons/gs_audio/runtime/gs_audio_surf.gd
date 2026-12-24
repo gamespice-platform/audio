@@ -28,8 +28,11 @@ func _worth_asking(playing: bool, speed: float) -> bool:
 	return playing or speed >= rules.quiet_speed
 
 
+# hot-script: asks the script's own overrides once, then returns the kept answer
 func _native_ok() -> bool:
-	return not GSNativeHooks.overridden(self, GSAudioSurf, SURF_HOOKS, "surf sounds")
+	if _hooked < 0:
+		_hooked = 1 if GSNativeHooks.overridden(self, GSAudioSurf, SURF_HOOKS, "surf sounds") else 0
+	return _hooked == 0
 
 
 func _native_quiet() -> float:

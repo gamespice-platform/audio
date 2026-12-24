@@ -98,6 +98,8 @@ var _native_surf_args := PackedFloat64Array()
 # loaded once ([method _native_load]) and kept there until the tracked set changes ([method _native_release]).
 var _native_owns: bool = false
 var _native_keys: Array = []
+# Whether this node's script overrides a hook (-1: not asked yet); asked once, a script's methods do not change.
+var _hooked: int = -1
 
 
 ## Whether gs-sim's native audio tick is loaded and enabled.
@@ -182,8 +184,11 @@ func _physics_process(delta: float) -> void:
 
 
 ## Whether the native tick steps as this node would: no subclass overrides what it does itself.
+# hot-script: asks the script's own overrides once, then returns the kept answer
 func _native_ok() -> bool:
-	return not GSNativeHooks.overridden(self, GSAudioFootsteps, HOOKS, "footsteps")
+	if _hooked < 0:
+		_hooked = 1 if GSNativeHooks.overridden(self, GSAudioFootsteps, HOOKS, "footsteps") else 0
+	return _hooked == 0
 
 
 ## [method _physics_process] natively: the same advance over the bodies the native tick holds, the steps played here.

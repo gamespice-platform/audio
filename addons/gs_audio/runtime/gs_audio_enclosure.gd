@@ -42,6 +42,13 @@ var _query := PhysicsRayQueryParameters3D.new()
 var _reverb: AudioEffectReverb = null
 var _comb: AudioEffectDelay = null
 var _bus_index := -1
+
+## GameSpice Sim's room rays ([code]GSSimRoomRays[/code]): one call casts a step's rays, the same answers as the script's.
+## Used when the extension is loaded and [member native_enabled] is on; [method feed] gets every answer either way.
+const NATIVE_CLASS := &"GSSimRoomRays"
+static var native_enabled: bool = true
+var _native: Object = null
+var _native_asked := false
 ## Time [method step] has been given since it last worked; below 0 the next call works at once.
 var _banked := -1.0
 ## The room (size, openness) and the [method reverb_params] the effects were last written for.
@@ -161,6 +168,7 @@ func ensure_bus() -> GSResult:
 
 ## Casts [member rays_per_step] rays from [param at] and moves the smoothing on by [param delta], at most once per
 ## [member step_seconds].
+# native-twin: GSSimRoomRays.cast
 func step(delta: float, at: Vector3, space: PhysicsDirectSpaceState3D) -> void:
 	if _banked >= 0.0 and _banked + delta < step_seconds:
 		_banked += delta
@@ -173,6 +181,13 @@ func step(delta: float, at: Vector3, space: PhysicsDirectSpaceState3D) -> void:
 	if _dirs.size() != rules.rays:
 		_dirs = fibonacci(rules.rays)
 		_cursor = 0
+	if native_enabled and _room_rays() != null:
+		# The answers come in the order of the rays from the cursor, which feed() moves on by one each, wrapping as here.
+		var far: PackedFloat64Array = _native.call(&"cast", space, at, _dirs, _cursor, rays_per_step, max_range, mask, exclude)  # perf-lint: allow dynamic_call the optional library has no script type
+		for distance in far:
+			feed(distance)
+		advance(delta)
+		return
 	_query.from = at
 	_query.collision_mask = mask
 	_query.exclude = exclude
@@ -181,6 +196,16 @@ func step(delta: float, at: Vector3, space: PhysicsDirectSpaceState3D) -> void:
 		var hit := space.intersect_ray(_query)
 		feed(at.distance_to(hit["position"]) if not hit.is_empty() else -1.0)
 	advance(delta)
+
+
+## The native rays, made on the first ask; null without the library.
+# hot-script: looks the native class up once, then returns the kept object
+func _room_rays() -> Object:
+	if not _native_asked:
+		_native_asked = true
+		if ClassDB.class_exists(NATIVE_CLASS):
+			_native = ClassDB.instantiate(NATIVE_CLASS)
+	return _native
 
 
 ## One ray's answer: the hit distance in metres, or negative for a miss. A sweep ends after [member GSShotRules.rays] rays.

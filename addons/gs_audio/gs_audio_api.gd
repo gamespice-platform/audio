@@ -46,5 +46,7 @@ extends RefCounted
 # 31: GSAudioEnclosure.step_seconds: how often the room is measured (30 times a second; 0 = every frame).
 # 32: stock metal footsteps and hits and the cave, rain and industrial beds are recordings; GSAudioStock.WATER_STEP_ID,
 #     SPLASH_ID, water_defs(); GSAudioFootsteps.water, water_reach, in_water(), splash_pass().
-const LEVEL := 32
+# 33: GSAudioEnclosure casts its rays in one GameSpice Sim call when present (GSSimRoomRays; native_enabled, static);
+#     GSAudioSlide.reach_every: ticks an answer of reach_squared() is kept.
+const LEVEL := 33
 const OLDEST := 1

@@ -372,6 +372,9 @@ func _check_reach(m: GSAudioManager) -> void:
 	slide.reach = 0.0
 	slide._physics_process(1.0 / 60.0)
 	_check(asked[0] == 6, "reach 0 asks every body wherever it is")
+	slide.reach = 40.0
+	slide._physics_process(1.0 / 60.0)
+	_check(asked[0] == 6 and slide._reach_kept() == slide.reach_squared(), "a new reach is used on the next tick, not when the kept one runs out")
 	slide.untrack(body)
 	slide.queue_free()
 	body.queue_free()

@@ -79,7 +79,7 @@ addons/gs_audio/runtime/gs_audio_manager.gd::warm::alloc	2
 addons/gs_audio/runtime/gs_audio_manager.gd::warm::untyped_array	2
 addons/gs_audio/runtime/gs_audio_slide.gd::<members>::untyped_array	2
 addons/gs_audio/runtime/gs_audio_slide.gd::_advance::dynamic_call	1
-addons/gs_audio/runtime/gs_audio_slide.gd::_advance::untyped_array	2
+addons/gs_audio/runtime/gs_audio_slide.gd::_advance::untyped_array	1
 addons/gs_audio/runtime/gs_audio_slide.gd::_drop_freed::untyped_array	1
 addons/gs_audio/runtime/gs_audio_slide.gd::_native_load::alloc	1
 addons/gs_audio/runtime/gs_audio_slide.gd::_native_load::dynamic_call	1
