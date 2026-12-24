@@ -49,7 +49,7 @@ Read the family [CLAUDE.md](../../CLAUDE.md) first; this file is only what is sp
 | `examples/steps_native_parity.tscn` | gs-sim's native footstep, slide and surf passes against the script, to the bit (skips without `addons/gs_sim`, a gitignored link to a gs-sim checkout; `GS_SIM_REQUIRE_NATIVE=1` fails instead) and their cost beside the script's |
 | `examples/exit_leak_probe.tscn` | loads GameSpice Audio as a game's suite does and quits; the suite runs it as a child and reads its stderr |
 
-Paths except `examples/` and the repository's `tools/make_ambience.py` (regenerates the beds) are in `addons/gs_audio/`.
+Paths except `examples/` and the repository's `tools/make_ambience.py` and `tools/make_real_world.py` (regenerate the beds) are in `addons/gs_audio/`.
 
 ## Running and testing
 
@@ -86,7 +86,7 @@ A green run prints "3 ObjectDB instances were leaked at exit": `--verbose` names
 - A web page loads `web/gs_audio_ceiling.js` before the engine: the browser's limiter, since the engine's does not run there. [loudness](docs/loudness.md#the-browsers-ceiling)
 - A sound path resolves through `GSAudioSinkGodot.stream_at` (the import, else the file's own bytes when an addon pack brought no imported output); never `load()` a def's path directly. [loudness](docs/loudness.md#the-stock-set)
 - A footstep is distance on the ground, silent under `quiet_speed`; a surface comes from the collider (`surface` meta, `surface_<name>` group, node name) else the map's `default_surface`. [loudness](docs/loudness.md#footsteps-dotaudiofootsteps)
-- Every map sets a bed (`set_map_bed`); nothing may be digital silence. Beds are −24 LUFS; regenerate with `tools/make_ambience.py`, never edit an `.ogg` by hand. [loudness](docs/loudness.md#the-stock-set)
+- Every map sets a bed (`set_map_bed`); nothing may be digital silence. Beds are −24 LUFS; regenerate with `tools/make_ambience.py` (synthesised) or `tools/make_real_world.py` (cave, rain, industrial, metal and water, from CC0 recordings), never edit an `.ogg` by hand. [loudness](docs/loudness.md#the-stock-set)
 
 - `GSAmbience` is stepped by `advance(delta)`; `_process` only calls it. Its content is a sound set (`moods.json`) a game ships and a server owner may add to (`sound_dir`); the addon ships none. [ambience](docs/ambience.md)
 

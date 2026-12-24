@@ -154,23 +154,6 @@ def knock(rng, lo=120, hi=400):
     return np.sin(2 * np.pi * f * t) * np.exp(-t * 28) + 0.3 * bp(rng.standard_normal(len(t)), 200, 2000) * np.exp(-t * 60)
 
 
-def drip(rng):
-    d = 0.18
-    t = np.arange(n(d)) / RATE
-    f0 = rng.uniform(900, 1800)
-    f = f0 * (1 + 0.8 * np.exp(-t * 40))
-    return np.sin(2 * np.pi * np.cumsum(f) / RATE) * np.exp(-t * 35)
-
-
-def clank(rng):
-    d = 1.2
-    t = np.arange(n(d)) / RATE
-    out = np.zeros(len(t))
-    for f in rng.uniform(300, 2400, 5):
-        out += np.sin(2 * np.pi * f * t + rng.uniform(0, 6)) * np.exp(-t * rng.uniform(3, 9))
-    return out * 0.3
-
-
 def car_pass(rng):
     d = rng.uniform(4, 8)
     length = n(d)
@@ -278,40 +261,6 @@ def bed_eerie(rng):
     return b
 
 
-def bed_industrial(rng):
-    """Machinery: a big hum, air, and metal settling somewhere. Arenas, works, courses of steel."""
-    t = np.arange(TOTAL) / RATE
-    hum = sum(np.sin(2 * np.pi * f * t) / k for k, f in enumerate([60, 120, 180, 241, 300], start=1))
-    hum = hum * 0.25 * smooth_lfo(rng, 0.1, lo=0.8, hi=1.0)
-    b = np.array([hum, hum]) + 0.6 * stereo(rng, "brown", 50, 1200, 0.6)
-    b += 0.03 * stereo(rng, "pink", 2000, 7000, 0.9) * smooth_lfo(rng, 0.2, lo=0.2, hi=1.0)
-    scatter(rng, b, clank, 7, 0.25)
-    return b
-
-
-def bed_cave(rng):
-    """Under the ground: a deep rumble, water dripping, a long space. Sewers, tunnels, basements."""
-    b = 0.8 * stereo(rng, "brown", 25, 200, 0.5) * smooth_lfo(rng, 0.1, lo=0.5, hi=1.0)
-    for _ in range(40):
-        ev = drip(rng) * 0.25
-        # A drip in a big space comes back: three late copies.
-        tail = np.zeros(len(ev) + n(0.6))
-        tail[:len(ev)] += ev
-        for k, delay in enumerate([0.11, 0.23, 0.41], start=1):
-            tail[n(delay):n(delay) + len(ev)] += ev * (0.35 / k)
-        place(b, tail, int(rng.integers(0, TOTAL)), float(rng.uniform(-0.8, 0.8)))
-    return b
-
-
-def bed_rain(rng):
-    """Steady rain: dense small impacts over a hiss, and water running off something."""
-    b = 0.7 * stereo(rng, "pink", 300, 9000, 0.9)
-    drops = (rng.random((2, TOTAL)) < 0.0012).astype(float) * rng.uniform(0.2, 1.0, (2, TOTAL))
-    b += 1.5 * np.array([bp(d, 1500, 7000) for d in drops])
-    b += 0.3 * stereo(rng, "brown", 80, 600, 0.6)
-    return b
-
-
 BEDS = {
     "amb_wind": bed_wind,
     "amb_outdoor": bed_outdoor,
@@ -319,10 +268,12 @@ BEDS = {
     "amb_city": bed_city,
     "amb_indoor": bed_indoor,
     "amb_eerie": bed_eerie,
-    "amb_industrial": bed_industrial,
-    "amb_cave": bed_cave,
-    "amb_rain": bed_rain,
 }
+
+# Each bed's seed, fixed so that dropping a bed (cave, rain and industrial are recordings now,
+# tools/make_real_world.py) leaves the others as they were.
+SEEDS = {"amb_city": 1010, "amb_eerie": 1011, "amb_indoor": 1012, "amb_night": 1014, "amb_outdoor": 1015,
+         "amb_wind": 1017}
 
 
 def loop(b):
@@ -364,10 +315,10 @@ def write(name, b):
 
 def main():
     names = sys.argv[1:] or list(BEDS)
-    for i, name in enumerate(sorted(BEDS)):
+    for name in sorted(BEDS):
         if name not in names:
             continue
-        rng = np.random.default_rng(1009 + i)
+        rng = np.random.default_rng(SEEDS[name])
         write(name, loop(BEDS[name](rng)))
 
 

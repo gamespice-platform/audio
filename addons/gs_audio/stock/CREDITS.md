@@ -13,11 +13,27 @@ From **Impact Sounds** (1.0) by [Kenney](https://www.kenney.nl), CC0 1.0 ([licen
 | `footstep_grass_0..4.ogg` | `footstep_grass_000..004.ogg` |
 | `footstep_snow_0..4.ogg` | `footstep_snow_000..004.ogg` |
 | `footstep_wood_0..4.ogg` | `footstep_wood_000..004.ogg` |
-| `footstep_metal_0..4.ogg` | `impactMetal_light_000..004.ogg`, 6 dB quieter |
+
+`footstep_metal_0..4.ogg` are recordings, not Kenney's (below).
+
+## Recorded metal, water and room sounds
+
+CC0 1.0 field recordings from [Freesound](https://freesound.org), cut, filtered, levelled and looped by `tools/make_real_world.py` (in the repository).
+
+| File | Recording | Author |
+| --- | --- | --- |
+| `footsteps/footstep_metal_0..4` | [Footsteps On Metal](https://freesound.org/s/834029/) | IENBA |
+| `weapons/impact_metal_0..3` | [bullet hit metal](https://freesound.org/s/182263/) | martian |
+| `weapons/impact_metal_4` | [HeavyBulletPing](https://freesound.org/s/351371/) | wilhellboy |
+| `water/footstep_water_0..4` | [wading in shallow water](https://freesound.org/s/342932/) | ryansitz |
+| `water/splash_0..1` | [jump into water](https://freesound.org/s/585744/) | Nox_Sound |
+| `ambience/amb_cave` | [giant cave drips](https://freesound.org/s/870748/), [mine dripping](https://freesound.org/s/627789/) | CHallSmith, poots |
+| `ambience/amb_rain` | [slowly raining loop](https://freesound.org/s/177479/) | unfa |
+| `ambience/amb_industrial` | [utility room](https://freesound.org/s/212781/) | blaukreuz |
 
 ## ambience/
 
-`amb_wind.ogg` and `amb_outdoor.ogg` are real field recordings; the other seven beds are synthesised by gs-audio's own `tools/make_ambience.py` (in the repository, not the addon) from fixed seeds: filtered noise, oscillators and scattered synthesised events, no recordings and no third-party samples. Dedicated to the public domain under CC0 1.0 by the Gamespice audio authors. Each bed is a 32 s seamless stereo loop normalised to −24 LUFS integrated.
+`amb_wind`, `amb_outdoor`, `amb_cave`, `amb_rain` and `amb_industrial` are real field recordings; the other four beds are synthesised by gs-audio's own `tools/make_ambience.py` (in the repository, not the addon) from fixed seeds: filtered noise, oscillators and scattered synthesised events, no recordings and no third-party samples. Dedicated to the public domain under CC0 1.0 by the Gamespice audio authors. Each bed is a 32 s seamless stereo loop normalised to −24 LUFS integrated.
 
 | File | What it is |
 | --- | --- |
@@ -27,9 +43,9 @@ From **Impact Sounds** (1.0) by [Kenney](https://www.kenney.nl), CC0 1.0 ([licen
 | `amb_city.ogg` | traffic rumble, passing cars, a far horn |
 | `amb_indoor.ogg` | room tone, ventilation, mains hum |
 | `amb_eerie.ogg` | beating drone, breath-like swells, creaks, knocks |
-| `amb_industrial.ogg` | machinery hum, air, metal settling |
-| `amb_cave.ogg` | deep rumble, dripping water with echoes |
-| `amb_rain.ogg` | steady rain |
+| `amb_industrial.ogg` | a utility room's plant (recording) |
+| `amb_cave.ogg` | cave drips over mine water (recording) |
+| `amb_rain.ogg` | slow rain (recording) |
 
 ### Recorded beds
 

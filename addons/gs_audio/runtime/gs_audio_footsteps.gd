@@ -60,6 +60,13 @@ var surface_metas: Array[StringName] = [&"surface", &"gs_fps_surface"]
 ## Physics layers the ground ray sees.
 @export_flags_3d_physics var ground_mask: int = 0xFFFFFFFF
 
+## The map's water, world boxes. A step in one is a wading step, and a tracked body going into one splashes.
+var water: Array[AABB] = []
+## How far below its origin a body is also looked for in [member water] (its feet).
+@export_range(0.0, 3.0, 0.05) var water_reach: float = 0.8
+## body -> was it in water, for the splash.
+var _wet: Dictionary = {}
+
 # body -> {last: Vector3, travelled: float, air: float, grounded: bool, surface: StringName, opts}
 ## When set, a body on a surf ramp makes no steps or landings ([GSAudioSurf] plays its glide).
 var surf_rules: GSAudioSurfRules = null
@@ -128,6 +135,7 @@ func keep(bodies: Array, opts: Dictionary = {}) -> void:
 		if not seen.has(b):
 			_native_release()
 			_bodies.erase(b)
+			_wet.erase(b)
 
 
 ## Whether [param bodies] are exactly the keys of [param followed] (a keep() call's usual frame), so keep() has nothing to
@@ -144,6 +152,7 @@ static func follows_exactly(bodies: Array, followed: Dictionary) -> bool: # perf
 func untrack(body: Node3D) -> void:
 	_native_release()
 	_bodies.erase(body)
+	_wet.erase(body)
 
 
 func is_tracking(body: Node3D) -> bool:
@@ -159,6 +168,8 @@ func _physics_process(delta: float) -> void:
 		return
 	if manager == null:
 		manager = GSRegistry.get_node_service(GSAudioManager.SERVICE) as GSAudioManager
+	if not water.is_empty():
+		splash_pass()
 	if use_native and native_available() and _native_ok():
 		_native_pass(delta)
 		return
@@ -261,6 +272,28 @@ func _native_release() -> void:
 	_native_keys = []
 
 
+## Whether [param pos], or the ground [member water_reach] under it, is in [member water].
+func in_water(pos: Vector3) -> bool:
+	for box in water:
+		if box.has_point(pos) or box.has_point(pos + Vector3.DOWN * water_reach):
+			return true
+	return false
+
+
+## A splash for every tracked body that was dry and now is not; a body first seen in water makes none. Public so a
+## suite can run it with no physics running.
+func splash_pass() -> void:
+	for body: Variant in _bodies:
+		if not is_instance_valid(body) or not (body as Node3D).is_inside_tree():
+			continue
+		var pos := (body as Node3D).global_position
+		var now := in_water(pos)
+		var was: bool = _wet.get(body, now)
+		_wet[body] = now
+		if now and not was and manager != null:
+			manager.play_at(GSAudioStock.SPLASH_ID, pos, float((_bodies[body]["opts"] as Dictionary).get("loudness", 1.0)))
+
+
 ## One body, one physics frame. Public so a suite can step it with no physics running.
 func advance(body: Node3D, delta: float) -> void:
 	_native_release()
@@ -323,6 +356,11 @@ func _grounded(body: Node3D, st: Dictionary) -> bool:
 func _step(body: Node3D, st: Dictionary, loudness: float) -> void:
 	var opts: Dictionary = st["opts"]
 	loudness *= float(opts.get("loudness", 1.0))
+	if not water.is_empty() and in_water(body.global_position):
+		stepped.emit(body, &"water", loudness)
+		if manager != null:
+			manager.play_at(GSAudioStock.WATER_STEP_ID, body.global_position, loudness)
+		return
 	var surface: StringName = opts.get("surface", &"")
 	if surface == &"":
 		surface = surface_under(body)

@@ -66,6 +66,8 @@ One node per game; `track(body)` for the player, other players and bots.
 - **The surface comes from the ground collider**: the hit shape's or its `surface` meta (or GameSpice Player Controller's `gs_fps_surface`), or a parent's, a `surface_<name>` group, or a surface word in the node name, folded through `GSAudioStock.surface_of` (so `stone`, `asphalt` and `Floor_Tile` are concrete). Anything else is `default_surface`, which a game sets per map.
 - **`stepped(body, surface, loudness)`** is what a listening bot hears, so a game needs no second footstep system for its AI.
 
+- **Water is boxes the game gives** (`water`, world AABBs; a map's swim volumes). A step with the body or its feet in one is `footstep_water` (`stepped` says surface `water`), and a tracked body going from dry to wet plays `splash` once.
+
 ## Ambience: `GSAudioAmbience`
 
 `set_map_bed(id)` on every map load, `add_zone(aabb, bed, priority)` for a building, a tunnel or a cave inside it. Beds crossfade with an equal-power curve through `GSAudioManager.shape()`, because the manager's own fade is a subclass point that does nothing by default. A map that names no bed gets `fallback_bed`; a bed that was stolen or stopped is started again at the next check. Zones are boxes in data, not `Area3D` nodes, so a map document carries them and a server never builds them.
@@ -75,7 +77,7 @@ One node per game; `track(body)` for the player, other players and bots.
 `addons/gs_audio/stock/`, every file CC0 (`stock/CREDITS.md`), as defs from `GSAudioStock`:
 
 - **Footsteps**: Kenney's Impact Sounds, five each of concrete, wood, grass, snow and carpet, and five light metal impacts for metal; mono, levelled against each other in `_FOOTSTEP_GAIN`.
-- **Beds**: nine seamless loops (wind and outdoor are Thimras's CC0 park recordings cut by `tools/make_real_beds.sh`; the other seven are 32 s stereo, synthesised by `tools/make_ambience.py` from fixed seeds: night, city, indoor, eerie, industrial, cave, rain), each normalised to −24 LUFS, about seven units under the target so a bed sits under the action at mixer level 1.0. Kenney's packs have no ambience; a bed is filtered noise and sparse events, which arithmetic does well, and a generated file is ours to license.
+- **Beds**: nine seamless loops (wind and outdoor are Thimras's CC0 park recordings cut by `tools/make_real_beds.sh`; cave, rain and industrial are 32 s stereo cut from CC0 recordings by `tools/make_real_world.py`; night, city, indoor and eerie are 32 s stereo, synthesised by `tools/make_ambience.py` from fixed seeds), each normalised to −24 LUFS, about seven units under the target so a bed sits under the action at mixer level 1.0. Kenney's packs have no ambience; a bed is filtered noise and sparse events, which arithmetic does well, and a generated file is ours to license.
 
 **Why an addon that ships no audio ships these**: the rule is about the catalogue (a def names a path, never holds a stream), and it still holds. These are the same thirty-nine files in every game, and thirteen vendored copies would be thirteen places to fix one level. A game that wants its own defines the same id before `GSAudioStock.add_to` and wins.
 

@@ -44,5 +44,7 @@ extends RefCounted
 # 29: GSAudioSink.reports_ended() and take_ended(): a sink that says which voices ended is no longer asked is_playing per voice per frame.
 # 30: GSAudioFootsteps.HOOKS, GSAudioSlide.HOOKS, GSAudioSurf.SURF_HOOKS and GSAudioSurfRules.HOOKS: a subclass stays native unless it overrides one of them. Needs GameSpice Core 68.
 # 31: GSAudioEnclosure.step_seconds: how often the room is measured (30 times a second; 0 = every frame).
-const LEVEL := 31
+# 32: stock metal footsteps and hits and the cave, rain and industrial beds are recordings; GSAudioStock.WATER_STEP_ID,
+#     SPLASH_ID, water_defs(); GSAudioFootsteps.water, water_reach, in_water(), splash_pass().
+const LEVEL := 32
 const OLDEST := 1

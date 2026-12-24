@@ -25,6 +25,12 @@ const FLASHLIGHT_IDS: Array[StringName] = [&"flashlight_on", &"flashlight_off"]
 ## The landing thumps, light to hard (`stock/landing/`); see [method landing_id].
 const LANDING_IDS: Array[StringName] = [&"landing_light", &"landing_medium", &"landing_hard"]
 
+## Water: a wading step (five files) and a body going in (two), in `stock/water/`. Not surfaces: no collider says
+## "water", a game gives [GSAudioFootsteps] the volumes.
+const WATER_STEP_ID := &"footstep_water"
+const SPLASH_ID := &"splash"
+const WATER_IDS: Array[StringName] = [WATER_STEP_ID, SPLASH_ID]
+
 ## Canonical surfaces, each with five files.
 const SURFACES: Array[StringName] = [&"concrete", &"wood", &"grass", &"snow", &"carpet", &"metal"]
 
@@ -274,6 +280,33 @@ static func landing_defs() -> Array[GSAudioDef]:
 	return out
 
 
+## The wading step and the splash: 3D at the body, heard about as far as a footstep and a landing.
+static func water_defs() -> Array[GSAudioDef]:
+	var out: Array[GSAudioDef] = []
+	var dir := directory().path_join("water")
+	for s: StringName in WATER_IDS:
+		var step := s == WATER_STEP_ID
+		var d := GSAudioDef.new()
+		d.id = s
+		d.kind = GSAudioDef.Kind.POSITIONAL_3D
+		d.bus = &"SFX"
+		var variants := PackedStringArray()
+		for i in 5 if step else 2:
+			variants.append(dir.path_join("%s_%d.ogg" % [s, i]))
+		d.path = variants[0]
+		d.variants = variants
+		d.gain_db = -4.0 if step else -5.0
+		d.pitch_min = 0.93
+		d.pitch_max = 1.07
+		d.priority = 20 if step else 30
+		d.max_concurrent = 8 if step else 4
+		d.unit_size = 3.0
+		d.max_distance = 32.0
+		d.tags = [&"footstep" if step else &"splash"]
+		out.append(d)
+	return out
+
+
 ## Which landing thump a landing at [param impact] m/s downward plays.
 static func landing_id(impact: float) -> StringName:
 	if impact >= 14.0:
@@ -314,6 +347,7 @@ static func ids(weapons: bool = true) -> Array[StringName]:
 	out.append_array(BEDS)
 	out.append_array(FLASHLIGHT_IDS)
 	out.append_array(LANDING_IDS)
+	out.append_array(WATER_IDS)
 	if weapons:
 		for sound: StringName in GSAudioWeaponStock.COUNTS:
 			out.append(GSAudioWeaponStock.id_of(sound))
@@ -325,7 +359,7 @@ static func ids(weapons: bool = true) -> Array[StringName]:
 ## takes the stock has them. Returns how many.
 static func add_to(catalogue: GSAudioCatalogue, weapons: bool = true) -> int:
 	var added := GSAudioWeaponStock.add_to(catalogue) if weapons else 0
-	for d in footstep_defs() + slide_defs() + surf_defs() + ambience_defs() + flashlight_defs() + landing_defs():
+	for d in footstep_defs() + slide_defs() + surf_defs() + ambience_defs() + flashlight_defs() + landing_defs() + water_defs():
 		if catalogue.has(d.id):
 			continue
 		catalogue.add(d)

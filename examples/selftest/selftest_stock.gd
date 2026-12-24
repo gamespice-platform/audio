@@ -22,17 +22,17 @@ func _test_stock() -> void:
 	cat.add(mine)
 	var added := GSAudioStock.add_to(cat)
 	_check(
-		added == GSAudioStock.SURFACES.size() - 1 + GSAudioStock.BEDS.size() + GSAudioStock.slide_defs().size() + GSAudioStock.surf_defs().size() + GSAudioStock.FLASHLIGHT_IDS.size() + GSAudioStock.LANDING_IDS.size() + GSAudioWeaponStock.COUNTS.size(),
+		added == GSAudioStock.SURFACES.size() - 1 + GSAudioStock.BEDS.size() + GSAudioStock.slide_defs().size() + GSAudioStock.surf_defs().size() + GSAudioStock.FLASHLIGHT_IDS.size() + GSAudioStock.LANDING_IDS.size() + GSAudioStock.WATER_IDS.size() + GSAudioWeaponStock.COUNTS.size(),
 		"add_to adds every stock id the game has not defined (%d)" % added
 	)
 	_check(cat.find(&"footstep_wood").path == "res://fixtures/silent.wav", "and a game's own id wins")
 	_check(cat.validate().ok, "the stock defs validate")
-	_check(GSAudioStock.ids().all(func(i: StringName) -> bool: return cat.has(i)) and GSAudioStock.ids(false).size() == 28 and GSAudioStock.ids().size() == 28 + GSAudioWeaponStock.COUNTS.size(), "ids() names every one")
+	_check(GSAudioStock.ids().all(func(i: StringName) -> bool: return cat.has(i)) and GSAudioStock.ids(false).size() == 30 and GSAudioStock.ids().size() == 30 + GSAudioWeaponStock.COUNTS.size(), "ids() names every one")
 
 	# The armed half: a def naming a file nobody shipped passes validate() and is silent for
 	# ever. Every path and every variant must exist on disk.
 	var missing := PackedStringArray()
-	for d in GSAudioStock.footstep_defs() + GSAudioStock.slide_defs() + GSAudioStock.ambience_defs() + GSAudioStock.flashlight_defs() + GSAudioStock.landing_defs():
+	for d in GSAudioStock.footstep_defs() + GSAudioStock.slide_defs() + GSAudioStock.ambience_defs() + GSAudioStock.flashlight_defs() + GSAudioStock.landing_defs() + GSAudioStock.water_defs():
 		for p in d.variants if not d.variants.is_empty() else PackedStringArray([d.path]):
 			if not ResourceLoader.exists(p):
 				missing.append(p)
@@ -172,6 +172,7 @@ func _test_footsteps() -> void:
 	_check(heard.is_empty(), "a teleport is not a walk")
 
 	_footsteps_hear_distance(steps, body, m, heard)
+	_footsteps_water(steps, body, sink, heard)
 
 	_check_surface_lookup(steps, body)
 	body.queue_free()
@@ -199,6 +200,30 @@ func _footsteps_hear_distance(steps: GSAudioFootsteps, body: Node3D, m: GSAudioM
 	_check(heard.size() >= 3 and heard.size() <= 6, "and steps again once the listener is near (%d)" % heard.size())
 	m.listener_position = Vector3.ZERO
 	steps.hear_distance = 0.0
+
+## In a map's water a step is a wading step, and going in splashes once.
+func _footsteps_water(steps: GSAudioFootsteps, body: Node3D, sink: GSAudioSinkNull, heard: Array) -> void:
+	steps.track(body, {"grounded": func() -> bool: return true})
+	var at := body.global_position
+	steps.water.append(AABB(at + Vector3(20, -2, -5), Vector3(200, 2.5, 10)))
+	steps.splash_pass()
+	_check(sink.count_of(&"splash") == 0 and not steps.in_water(at), "dry outside the water")
+	body.global_position = at + Vector3(25, 0, 0)
+	steps.manager.listener_position = body.global_position
+	steps.splash_pass()
+	steps.splash_pass()
+	_check(sink.count_of(&"splash") == 1, "going in splashes once (%d)" % sink.count_of(&"splash"))
+	heard.clear()
+	steps.advance(body, 1.0 / 60.0)
+	for i in 120:
+		body.global_position += Vector3(4.0 / 60.0, 0, 0)
+		steps.advance(body, 1.0 / 60.0)
+	_check(not heard.is_empty() and heard.all(func(h: Array) -> bool: return h[0] == &"water"), "a step in it is a water step (%d)" % heard.size())
+	_check(sink.count_of(&"footstep_water") == heard.size(), "and plays the wading sound")
+	steps.water.clear()
+	steps.manager.listener_position = Vector3.ZERO
+	body.global_position = at
+
 
 ## Surface lookup and track()/keep() bookkeeping, split out of _test_footsteps.
 func _check_surface_lookup(steps: GSAudioFootsteps, body: Node3D) -> void:

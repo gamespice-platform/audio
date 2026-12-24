@@ -293,7 +293,7 @@ SPECS = {
     # what a hit sounds like
     "impact": (-8.0, oga(K + "/impactGeneric_light_00[0-4].ogg", K + "/impactPlate_light_00[0-1].ogg", length=0.3)),
     "impact_flesh": (-6.0, oga(K + "/impactSoft_medium_00[0-4].ogg", length=0.3)),
-    "impact_metal": (-6.0, oga(K + "/impactMetal_medium_00[0-4].ogg", length=0.6)),
+    # impact_metal is built by make_real_world.py (recordings), not sliced here.
     "impact_wood": (-6.0, oga(K + "/impactWood_medium_00[0-4].ogg", length=0.4)),
     "melee_flesh": (-3.0, oga(K + "/impactPunch_medium_00[0-4].ogg", K + "/impactSoft_heavy_00[0-1].ogg", length=0.4)),
     "melee_metal": (-3.0, oga(K + "/impactMetal_heavy_00[0-4].ogg", length=0.8)),
