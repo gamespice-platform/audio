@@ -104,6 +104,7 @@ func fire(id: StringName, at: Vector3, suppressed := false, volume_scale := 1.0)
 		else:
 			item["due"] = _clock + float(item["delay"])
 			_queue.append(item)
+	_wake()
 	return GSResult.success(items.size())
 
 
@@ -123,6 +124,28 @@ func _process(delta: float) -> void:
 	advance(delta)
 	if not _warm_paths.is_empty():
 		_warm_slice()
+	# An extension may count on its own [method advance] every frame, so only the plain player sleeps.
+	if _queue.is_empty() and _warm_paths.is_empty() and _tails_over() and get_script() == GSShotPlayer:
+		_asleep = true
+		set_process(false)
+
+
+## Whether the player stopped its own frame for want of anything to do; a game's own `set_process(false)` is left as it is.
+var _asleep := false
+
+
+func _wake() -> void:
+	if _asleep:
+		_asleep = false
+		set_process(true)
+
+
+## Whether no tail voice is left at the player's clock. The clock stands still while the player sleeps, so it sleeps only then.
+func _tails_over() -> bool:
+	for t in _tail_ends:
+		if t > _clock:
+			return false
+	return true
 
 
 ## Files of shots queued by [method warm_shot], loaded a slice per frame.
@@ -144,6 +167,8 @@ func warm_shot(shot: GSShotDef) -> int:
 			if not _warm_paths.has(path):
 				_warm_paths.append(path)
 				queued_now += 1
+	if queued_now > 0:
+		_wake()
 	return queued_now
 
 
