@@ -65,7 +65,7 @@ var water: Array[AABB] = []
 ## How far below its origin a body is also looked for in [member water] (its feet).
 @export_range(0.0, 3.0, 0.05) var water_reach: float = 0.8
 ## body -> was it in water, for the splash.
-var _wet: Dictionary = {}
+var _wet: Dictionary[Variant, bool] = {}
 
 # body -> {last: Vector3, travelled: float, air: float, grounded: bool, surface: StringName, opts}
 ## When set, a body on a surf ramp makes no steps or landings ([GSAudioSurf] plays its glide).
@@ -291,7 +291,8 @@ func splash_pass() -> void:
 		var was: bool = _wet.get(body, now)
 		_wet[body] = now
 		if now and not was and manager != null:
-			manager.play_at(GSAudioStock.SPLASH_ID, pos, float((_bodies[body]["opts"] as Dictionary).get("loudness", 1.0)))
+			var opts: Dictionary = _bodies[body]["opts"]  # perf-lint: allow untyped_array the caller's plain options dictionary
+			manager.play_at(GSAudioStock.SPLASH_ID, pos, float(opts.get("loudness", 1.0)))
 
 
 ## One body, one physics frame. Public so a suite can step it with no physics running.
