@@ -165,15 +165,18 @@ func tracked_count() -> int:
 	return _bodies.size()
 
 
+# hot-script: hands the bodies to _native_pass; the loop below is its fallback
 func _physics_process(delta: float) -> void:
 	if _bodies.is_empty():
 		return
 	if manager == null:
 		manager = GSRegistry.get_node_service(GSAudioManager.SERVICE) as GSAudioManager
+	var since := GSFrameCost.now()
 	if not water.is_empty():
 		splash_pass()
 	if use_native and native_available() and _native_ok():
 		_native_pass(delta)
+		GSFrameCost.add(&"footsteps", since)
 		return
 	_native_release()
 	for body: Variant in _bodies.keys():
@@ -181,6 +184,7 @@ func _physics_process(delta: float) -> void:
 			_bodies.erase(body)
 			continue
 		advance(body, delta)
+	GSFrameCost.add(&"footsteps", since)
 
 
 ## Whether the native tick steps as this node would: no subclass overrides what it does itself.

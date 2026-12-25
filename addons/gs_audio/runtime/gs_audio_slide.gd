@@ -137,15 +137,18 @@ func is_sliding(body: Node3D) -> bool:
 	return bool(_bodies.get(body, _NONE).get("on", false))
 
 
+# hot-script: hands the bodies to _native_pass; the loop below is its fallback
 func _physics_process(delta: float) -> void:
 	if _bodies.is_empty():
 		return
 	if manager == null:
 		manager = GSRegistry.get_node_service(GSAudioManager.SERVICE) as GSAudioManager
+	var since := GSFrameCost.now()
 	var reach_sq := _reach_kept()
 	var ear := manager.listener_position if manager != null else Vector3.ZERO
 	if use_native and native_available() and _native_ok():
 		_native_pass(delta, reach_sq, ear)
+		GSFrameCost.add(&"slide_sounds", since)
 		return
 	_native_release()
 	for body: Variant in _bodies.keys():
@@ -160,6 +163,7 @@ func _physics_process(delta: float) -> void:
 			_out_of_reach(b)
 		else:
 			_advance(b, delta, false)
+	GSFrameCost.add(&"slide_sounds", since)
 
 
 ## Whether the native gate decides as this node would: no subclass overrides what it does itself.
