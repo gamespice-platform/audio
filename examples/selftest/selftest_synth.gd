@@ -255,3 +255,20 @@ func _test_synth_loop(host: Node, sink: GSAudioSinkGodot, bank: Dictionary) -> v
 	# Playing players hold their playbacks until stopped; freeing the host alone leaves them at exit.
 	sink.stop_all()
 	host.queue_free()
+
+
+func _music_retry_and_duck_ramp(m: GSAudioManager, changes: Array) -> void:
+	var before := changes.size()
+	_check(m.play_music(&"late_track", 0.0) == 0, "a track that is not here yet is refused")
+	var late := GSAudioDef.new()
+	late.id = &"late_track"
+	late.generated = true
+	m.catalogue.add(late)
+	_check(m.play_music(&"late_track", 0.0) != 0, "and starts when asked for again")
+	_check(changes.size() == before + 1, "announced once, not once per attempt")
+
+	var volume := AudioServer.get_bus_volume_db(0)
+	m._tween_duck(0, volume, 5.0)
+	var older: Tween = m._duck_tween
+	m._tween_duck(0, volume, 0.1)
+	_check(not older.is_valid(), "a new duck ramp kills the one still running")

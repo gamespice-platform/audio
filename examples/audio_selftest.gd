@@ -13,7 +13,7 @@ extends "selftest/selftest_synth.gd"
 ## [/codeblock]
 
 const SECTIONS := 31
-const CHECKS := 417
+const CHECKS := 421
 
 func _ready() -> void:
 	GSLog.set_level(GSLog.Level.ERROR)
@@ -463,6 +463,8 @@ func _test_music_and_ducking() -> void:
 
 	_check(m.describe_lines().size() > 2, "and it describes itself")
 	_check(m.describe()["device"] == false, "honestly, including about the device")
+
+	_music_retry_and_duck_ramp(m, changes)
 
 	m.queue_free()
 

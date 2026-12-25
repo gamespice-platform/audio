@@ -444,7 +444,8 @@ func _reap() -> void:
 ## Passing the id that is already playing does nothing at all, which is what a caller that
 ## sets the music from a state machine every frame needs.
 func play_music(id: StringName, fade_seconds: float = 1.0) -> int:
-	if id == _music_id:
+	# A refused start (content not here yet, voices full) is asked again by the next call.
+	if id == _music_id and (id == &"" or _music_handle != 0):
 		return _music_handle
 	var previous := _music_id
 
@@ -452,13 +453,12 @@ func play_music(id: StringName, fade_seconds: float = 1.0) -> int:
 		_fade_out(_music_handle, fade_seconds)
 
 	_music_id = id
-	_music_handle = 0
-	if id != &"":
-		_music_handle = _start(id, Vector3.ZERO, false, 1.0)
-		if _music_handle != 0 and fade_seconds > 0.0:
-			_fade_in(_music_handle, fade_seconds)
+	_music_handle = _start(id, Vector3.ZERO, false, 1.0) if id != &"" else 0
+	if _music_handle != 0 and fade_seconds > 0.0:
+		_fade_in(_music_handle, fade_seconds)
 
-	music_changed.emit(previous, id)
+	if previous != id:
+		music_changed.emit(previous, id)
 	return _music_handle
 
 
@@ -504,12 +504,23 @@ func _apply_duck() -> void:
 		return
 	var base := mixer.db_for(mixer.bus_names[1] if mixer.bus_names.size() > 1 else &"Music")
 	var target := base + (mixer.duck_db if want else 0.0)
-	var tween := create_tween()
-	tween.tween_method(
+	_tween_duck(idx, target, mixer.duck_attack if want else mixer.duck_release)
+
+
+var _duck_tween: Tween = null
+
+
+## One ramp at a time: an older, longer release left running would write over a new duck.
+# hot-script: runs only when a duck starts or lifts, never per frame
+func _tween_duck(idx: int, target: float, seconds: float) -> void:
+	if _duck_tween != null:
+		_duck_tween.kill()
+	_duck_tween = create_tween()
+	_duck_tween.tween_method(
 		func(v: float) -> void: AudioServer.set_bus_volume_db(idx, v),
 		AudioServer.get_bus_volume_db(idx),
 		target,
-		mixer.duck_attack if want else mixer.duck_release
+		seconds
 	)
 
 
