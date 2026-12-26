@@ -264,6 +264,8 @@ func _native_pass(delta: float) -> void:
 		splash_pass()
 	if not _native_owns:
 		_native_load()
+		if _native_splash:
+			_native_load_wet()
 	if not water.is_empty() and _native_splash:
 		_native_splash_pass()
 	_native_tun.resize(7)
@@ -324,29 +326,34 @@ func _native_load() -> void:
 		var g: Variant = (st["opts"] as Dictionary).get("grounded")
 		grounded[i] = g if g is Callable else null
 	_native.call(&"steps_load", _native_keys, state, grounded)
-	if _native_splash:
-		var wet := PackedByteArray()
-		wet.resize(_native_keys.size())
-		for i in _native_keys.size():
-			if _wet.has(_native_keys[i]):
-				wet[i] = 2 if _wet[_native_keys[i]] else 1
-		_native.call(&"splash_load", wet)
 	_native_owns = true
 
 
+# hot-script: hands [member _wet] to GSSimAudioSteps once per load, not per tick
+func _native_load_wet() -> void:
+	var wet := PackedByteArray()
+	wet.resize(_native_keys.size())
+	for i in _native_keys.size():
+		if _wet.has(_native_keys[i]):
+			wet[i] = 2 if _wet[_native_keys[i]] else 1
+	_native.call(&"splash_load", wet)  # perf-lint: allow dynamic_call once per load, into Rust
+
+
+# hot-script: one call into GSSimAudioSteps.splash_tick, plays only the splashes it returns
 ## [method splash_pass] natively: one call over the loaded bodies, the splashes played here.
 func _native_splash_pass() -> void:
-	var splashed: Array = _native.call(&"splash_tick", water, water_reach)
+	var splashed: Array = _native.call(&"splash_tick", water, water_reach)  # perf-lint: allow all one call into Rust per tick, key and position pairs
 	if manager == null:
 		return
 	for i in range(0, splashed.size(), 2):
-		var st: Dictionary = _bodies.get(splashed[i], _NONE)
+		var st: Dictionary = _bodies.get(splashed[i], _NONE)  # perf-lint: allow untyped_array the tracked body's state
 		if st.is_empty():
 			continue
-		var opts: Dictionary = st["opts"]
+		var opts: Dictionary = st["opts"]  # perf-lint: allow untyped_array the caller's options
 		manager.play_at(GSAudioStock.SPLASH_ID, splashed[i + 1], float(opts.get("loudness", 1.0)))
 
 
+# hot-script: writes native state back only when the bodies change or a suite reads them
 ## Writes the native tick's state back into [member _bodies] (it keeps holding it). A suite calls this before
 ## reading [member _bodies].
 func native_sync() -> void:
@@ -362,7 +369,7 @@ func native_sync() -> void:
 		st["air"] = state[i * 6 + 4]
 		st["grounded"] = state[i * 6 + 5] != 0.0
 	if _native_splash:
-		var wet: PackedByteArray = _native.call(&"splash_state")
+		var wet: PackedByteArray = _native.call(&"splash_state")  # perf-lint: allow dynamic_call only on release or a suite read
 		for i in mini(_native_keys.size(), wet.size()):
 			if wet[i] != 0 and _bodies.has(_native_keys[i]):
 				_wet[_native_keys[i]] = wet[i] == 2
@@ -385,6 +392,7 @@ func in_water(pos: Vector3) -> bool:
 	return false
 
 
+# native-twin: GSSimAudioSteps.splash_tick
 ## A splash for every tracked body that was dry and now is not; a body first seen in water makes none. Public so a
 ## suite can run it with no physics running.
 func splash_pass() -> void:
