@@ -26,17 +26,18 @@ Read the family [CLAUDE.md](../../CLAUDE.md) first; this file is only what is sp
 | `core/gs_audio_synth.gd` | `GSAudioSynth`: thirteen role voices baked to `AudioStreamWAV` |
 | `core/gs_audio_synth_lazy.gd` | a bank entry baked a slice per frame (`GSAudioSynth.lazy`, the web's default); the sink finishes it on first play |
 | `sink/` | `GSAudioSink` (`device_present()`), `GSAudioSinkGodot` (pool, stealing, `bank`), `GSAudioSinkNull`, `gs_audio_raw_streams.gd` (`stream_at`'s cache, by path), `gs_audio_pcm.gd` (the off-thread decode of a short compressed stream to PCM; sliced on the game thread without threads) |
-| `core/gs_audio_stock.gd` | `GSAudioStock`: the stock footsteps and beds as defs, `add_to`, surface names and aliases |
+| `core/gs_audio_stock.gd` | `GSAudioStock`: the stock footstep, landing, gear and bed defs, `add_to`, surface names, aliases, `GEAR_CLASSES` |
 | `core/gs_audio_loudness.gd` | `GSAudioLoudness`: the standard's numbers, `install_limiter` |
-| `runtime/gs_audio_footsteps.gd` | `GSAudioFootsteps`: steps by distance and surface for any number of bodies; `stepped` |
+| `runtime/gs_audio_footsteps.gd` | `GSAudioFootsteps`: walk, run and landing by distance and surface for any number of bodies, gear on the same step (`attach`, `set_gear`); `stepped` |
 | `runtime/gs_voice_queue.gd` | `GSVoiceQueue`: one announcer/medal line at a time; `say(id, priority)` plays, queues (priority then order, deduped, capped, stale dropped) or cuts in past `interrupt_margin`; `tick(dt)` for suites |
 | `runtime/gs_audio_ambience.gd` | `GSAudioAmbience`: a bed per map, zones by box, equal-power crossfades |
 | `runtime/gs_ambience.gd` | `GSAmbience`: moods (looping beds plus sparse random one-shots), crossfade on a change, `pause`/`duck`/`hush` holders, `describe()`; `runtime/gs_ambience_roof.gd` (`GSAmbienceRoof`: upward ray with hysteresis; the game feeds `set_indoors`), `core/gs_ambience_{config,set,mood,moods}.gd` are its settings, sound-set reader and map-to-mood table |
 | `runtime/gs_ambience_director.gd`, `core/gs_ambience_rules.gd` | `GSAmbienceDirector`: map to mood, roof, settings and the server's rules, over `stock/moods/` (the shared eight-mood set) |
 | `core/gs_audio_weapon_stock.gd` | `GSAudioWeaponStock`: the 84 stock weapon sounds as `weapon_<name>` defs; `COUNTS` must match `stock/weapons/` |
 | `core/gs_shot_def.gd`, `core/gs_shot_rules.gd`, `core/gs_audio_shot_stock.gd`, `runtime/gs_shot_player.gd`, `runtime/gs_audio_enclosure.gd` | layered shots: `GSShotDef` (layers as a Resource), `GSShotPlayer` (plan/fire, no repeat, distance crossfade and delay), `GSAudioEnclosure` (rays to room size and openness, tail class, `ShotReverb` bus), `GSShotRules` (`snd_shot_*`), the stock set from `tools/make_shot_layers.py`; `GSAudioShotStock.COUNTS` must match `stock/shots/` |
-| `stock/` | CC0 footsteps, interface cues, announcer and body hits (Kenney) and generated beds; `CREDITS.md` |
+| `stock/` | CC0 footsteps, landings and gear (recordings), interface cues, announcer and body hits (Kenney) and beds; `CREDITS.md` |
 | `web/gs_audio_ceiling.js` | the browser's limiter, loaded by a page before the engine |
+| `tools/make_footsteps.py` (repository) | cuts the footstep, landing and gear stock from the recordings in `stock/CREDITS.md` |
 | `tools/loudness.sh`, `tools/gs_audio_capture.gd` | record a game under xvfb and measure it; run from a game's root; a game's `tools/loudness_pilot.gd` drives its player |
 | `tools/ambience_levels.gd` | headless table of the Ambience bus at a game's defaults (stock beds and moods through the gain chain, ffmpeg file levels, one-shots per minute); run from a game's root with `--script`; exit 1 over -30 dBFS RMS or 3 one-shots a minute |
 | `tools/sound_compare.tscn` | ear-check the `slide_*` loops at several speeds; `-- --levels` (headless) prints each loop's peak/RMS via ffmpeg |

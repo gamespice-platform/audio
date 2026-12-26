@@ -1,6 +1,6 @@
-extends "selftest_ambience.gd"
+extends "selftest_footsteps.gd"
 
-## The stock-sound sections of audio_selftest.gd: footsteps, slides, landings, weapon sounds, the raw fallback.
+## The stock-sound sections of audio_selftest.gd: slides, surf, landings, weapon sounds, the raw fallback.
 
 
 # Section 10
@@ -22,17 +22,20 @@ func _test_stock() -> void:
 	cat.add(mine)
 	var added := GSAudioStock.add_to(cat)
 	_check(
-		added == GSAudioStock.SURFACES.size() - 1 + GSAudioStock.BEDS.size() + GSAudioStock.slide_defs().size() + GSAudioStock.surf_defs().size() + GSAudioStock.FLASHLIGHT_IDS.size() + GSAudioStock.LANDING_IDS.size() + GSAudioStock.WATER_IDS.size() + GSAudioWeaponStock.COUNTS.size(),
+		added == GSAudioStock.footstep_defs().size() - 3 + GSAudioStock.gear_defs().size() + GSAudioStock.BEDS.size() + GSAudioStock.slide_defs().size() + GSAudioStock.surf_defs().size() + GSAudioStock.FLASHLIGHT_IDS.size() + GSAudioStock.LANDING_IDS.size() + GSAudioStock.WATER_IDS.size() + GSAudioWeaponStock.COUNTS.size(),
 		"add_to adds every stock id the game has not defined (%d)" % added
 	)
 	_check(cat.find(&"footstep_wood").path == "res://fixtures/silent.wav", "and a game's own id wins")
 	_check(cat.validate().ok, "the stock defs validate")
-	_check(GSAudioStock.ids().all(func(i: StringName) -> bool: return cat.has(i)) and GSAudioStock.ids(false).size() == 30 and GSAudioStock.ids().size() == 30 + GSAudioWeaponStock.COUNTS.size(), "ids() names every one")
+	var full := GSAudioCatalogue.new()
+	GSAudioStock.add_to(full, false)
+	_check(GSAudioStock.ids(false).size() == full.ids().size() and GSAudioStock.ids(false).all(func(i: StringName) -> bool: return full.has(i)) and GSAudioStock.ids().size() == full.ids().size() + GSAudioWeaponStock.COUNTS.size(), "ids() names every one")
+	_check(not cat.has(&"footstep_wood_run") and not cat.has(&"land_wood"), "a game's own step keeps the stock run and landing out")
 
 	# The armed half: a def naming a file nobody shipped passes validate() and is silent for
 	# ever. Every path and every variant must exist on disk.
 	var missing := PackedStringArray()
-	for d in GSAudioStock.footstep_defs() + GSAudioStock.slide_defs() + GSAudioStock.ambience_defs() + GSAudioStock.flashlight_defs() + GSAudioStock.landing_defs() + GSAudioStock.water_defs():
+	for d in GSAudioStock.footstep_defs() + GSAudioStock.slide_defs() + GSAudioStock.ambience_defs() + GSAudioStock.flashlight_defs() + GSAudioStock.landing_defs() + GSAudioStock.water_defs() + GSAudioStock.gear_defs():
 		for p in d.variants if not d.variants.is_empty() else PackedStringArray([d.path]):
 			if not ResourceLoader.exists(p):
 				missing.append(p)
@@ -110,162 +113,6 @@ func _stock_weapons() -> void:
 	_check(on_disk == listed, "COUNTS names every file on disk (%d of %d)" % [listed, on_disk])
 	var shot := load(GSAudioWeaponStock.defs()[0].path) as AudioStream
 	_check(shot != null and shot.get_length() > 0.05, "a weapon sound loads")
-
-# Section 11
-
-func _test_footsteps() -> void:
-	_section("A step is distance travelled, and slow is silent")
-
-	var cat := GSAudioCatalogue.new()
-	GSAudioStock.add_to(cat)
-	var m := _manager(cat, 32)
-	var sink := m.sink as GSAudioSinkNull
-	var steps := GSAudioFootsteps.new()
-	steps.manager = m
-	steps.default_surface = &"grass"
-	add_child(steps)
-	steps.set_physics_process(false)
-
-	var body := Node3D.new()
-	add_child(body)
-	var on_ground := [true]
-	steps.track(body, {"grounded": func() -> bool: return on_ground[0]})
-	var heard: Array = []
-	steps.stepped.connect(func(_b: Node3D, s: StringName, l: float) -> void: heard.append([s, l]))
-
-	# Walking at 4 m/s for 3 s on a map whose ground says nothing: grass.
-	for i in 180:
-		body.global_position += Vector3(4.0 / 60.0, 0, 0)
-		steps.advance(body, 1.0 / 60.0)
-	var walked := heard.size()
-	_check(walked >= 5 and walked <= 9, "twelve metres at a walk is about six steps (%d)" % walked)
-	_check(sink.count_of(&"footstep_grass") == walked, "each one a grass step, on the map's ground")
-
-	heard.clear()
-	for i in 180:
-		body.global_position += Vector3(1.0 / 60.0, 0, 0)
-		steps.advance(body, 1.0 / 60.0)
-	_check(heard.is_empty(), "creeping at 1 m/s makes no sound at all")
-
-	heard.clear()
-	for i in 60:
-		body.global_position += Vector3(8.0 / 60.0, 0, 0)
-		steps.advance(body, 1.0 / 60.0)
-	_check(
-		not heard.is_empty() and is_equal_approx(float(heard[0][1]), 1.0),
-		"a run is full loudness"
-	)
-
-	heard.clear()
-	on_ground[0] = false
-	for i in 30:
-		body.global_position += Vector3(4.0 / 60.0, 0, 0)
-		steps.advance(body, 1.0 / 60.0)
-	_check(heard.is_empty(), "nothing in the air")
-	on_ground[0] = true
-	steps.advance(body, 1.0 / 60.0)
-	_check(heard.size() == 1 and is_equal_approx(float(heard[0][1]), 1.0), "and a landing is one full step")
-
-	heard.clear()
-	body.global_position += Vector3(50, 0, 0)
-	steps.advance(body, 1.0 / 60.0)
-	_check(heard.is_empty(), "a teleport is not a walk")
-
-	_footsteps_hear_distance(steps, body, m, heard)
-	_footsteps_water(steps, body, sink, heard)
-
-	_check_surface_lookup(steps, body)
-	body.queue_free()
-	steps.queue_free()
-	m.queue_free()
-
-
-## Past hear_distance a body is neither stepped nor asked for its ground, and steps again once the listener comes near.
-func _footsteps_hear_distance(steps: GSAudioFootsteps, body: Node3D, m: GSAudioManager, heard: Array) -> void:
-	# The body is some 70 m from a listener at the origin by now.
-	heard.clear()
-	var asked := [0]
-	steps.track(body, {"grounded": func() -> bool:
-		asked[0] += 1
-		return true})
-	steps.hear_distance = 36.0
-	for i in 120:
-		body.global_position += Vector3(4.0 / 60.0, 0, 0)
-		steps.advance(body, 1.0 / 60.0)
-	_check(heard.is_empty() and asked[0] == 0, "past hear_distance a body is not stepped, nor its ground asked (%d steps, %d asks)" % [heard.size(), asked[0]])
-	m.listener_position = body.global_position + Vector3(10, 0, 0)
-	for i in 120:
-		body.global_position += Vector3(4.0 / 60.0, 0, 0)
-		steps.advance(body, 1.0 / 60.0)
-	_check(heard.size() >= 3 and heard.size() <= 6, "and steps again once the listener is near (%d)" % heard.size())
-	m.listener_position = Vector3.ZERO
-	steps.hear_distance = 0.0
-
-## In a map's water a step is a wading step, and going in splashes once.
-func _footsteps_water(steps: GSAudioFootsteps, body: Node3D, sink: GSAudioSinkNull, heard: Array) -> void:
-	steps.track(body, {"grounded": func() -> bool: return true})
-	var at := body.global_position
-	steps.water.append(AABB(at + Vector3(20, -2, -5), Vector3(200, 2.5, 10)))
-	steps.splash_pass()
-	_check(sink.count_of(&"splash") == 0 and not steps.in_water(at), "dry outside the water")
-	body.global_position = at + Vector3(25, 0, 0)
-	steps.manager.listener_position = body.global_position
-	steps.splash_pass()
-	steps.splash_pass()
-	_check(sink.count_of(&"splash") == 1, "going in splashes once (%d)" % sink.count_of(&"splash"))
-	heard.clear()
-	steps.advance(body, 1.0 / 60.0)
-	for i in 120:
-		body.global_position += Vector3(4.0 / 60.0, 0, 0)
-		steps.advance(body, 1.0 / 60.0)
-	_check(not heard.is_empty() and heard.all(func(h: Array) -> bool: return h[0] == &"water"), "a step in it is a water step (%d)" % heard.size())
-	_check(sink.count_of(&"footstep_water") == heard.size(), "and plays the wading sound")
-	steps.water.clear()
-	steps.manager.listener_position = Vector3.ZERO
-	body.global_position = at
-
-
-## Surface lookup and track()/keep() bookkeeping, split out of _test_footsteps.
-func _check_surface_lookup(steps: GSAudioFootsteps, body: Node3D) -> void:
-	var floor := StaticBody3D.new()
-	floor.name = "Ground"
-	floor.set_meta(&"surface", "plank")
-	var tile := Node3D.new()
-	tile.name = "KitchenTiles"
-	tile.add_to_group(&"surface_tile")
-	var child := StaticBody3D.new()
-	child.name = "Slab"
-	tile.add_child(child)
-	var box := CollisionShape3D.new()
-	box.shape = BoxShape3D.new()
-	box.set_meta(&"surface", "parquet")
-	floor.add_child(box)
-	add_child(floor)
-	add_child(tile)
-	_check(GSAudioFootsteps.surface_of_collider(floor) == &"wood", "a collider's surface meta names it")
-	var fps_floor := StaticBody3D.new()
-	fps_floor.name = "Box"
-	fps_floor.set_meta(&"gs_fps_surface", &"ice")
-	_check(GSAudioFootsteps.surface_of_collider(fps_floor) == &"snow", "so does gs-player-controller's gs_fps_surface")
-	fps_floor.free()
-	_check(GSAudioFootsteps.surface_of_collider(child) == &"concrete", "a parent's surface group does too")
-	_check(
-		GSAudioFootsteps.surface_of_collider(floor, 0) == &"wood" and GSAudioStock.surface_of("sidewalk") == &"concrete",
-		"and the hit shape's own meta comes first, for a body built of many boxes"
-	)
-	steps.track(floor, {"surface": &"metal"})
-	_check(steps.tracked_count() == 2, "any number of bodies, each with its own options")
-	steps.untrack(floor)
-	steps.keep([body, floor])
-	steps.keep([floor])
-	_check(steps.is_tracking(floor) and not steps.is_tracking(body), "keep() tracks exactly the bodies it is handed")
-	_check(GSAudioFootsteps.follows_exactly([floor], {floor: 1}) and not GSAudioFootsteps.follows_exactly([body], {floor: 1}),
-		"a frame handing the same bodies again is seen as unchanged, and one swapped body is not")
-	steps.keep([body])
-	_check(steps.is_tracking(body) and not steps.is_tracking(floor), "keep() still swaps a body when the count stays the same")
-
-	floor.queue_free()
-	tile.queue_free()
 
 # Section 12
 
@@ -468,7 +315,7 @@ func _test_surf() -> void:
 		body.global_position += Vector3(14.0 / 60.0, 0, 0)
 		steps.advance(body, 1.0 / 60.0)
 		glide.advance(body, 1.0 / 60.0)
-	_check(sink.count_of(&"footstep_grass") == 0, "no step is heard on a ramp")
+	_check(sink.count_of(&"footstep_grass") + sink.count_of(&"footstep_grass_run") == 0, "no step is heard on a ramp")
 	_check(sink.count_of(&"surf_glide") == 1 and glide.is_sliding(body), "one glide loop plays, not one a frame")
 	var h := int(glide._bodies[body]["handle"])
 	var mid := float(sink.voice(h).get("pitch", 0.0))
@@ -485,17 +332,17 @@ func _test_surf() -> void:
 	for i in 60:
 		body.global_position += Vector3(4.0 / 60.0, 0, 0)
 		steps.advance(body, 1.0 / 60.0)
-	_check(sink.count_of(&"footstep_grass") > 0, "and walking steps again")
+	_check(sink.count_of(&"footstep_grass_run") > 0, "and walking steps again")
 
 	rules.on = true
 	rules.mute_steps = false
-	var before := sink.count_of(&"footstep_grass")
+	var before := sink.count_of(&"footstep_grass_run")
 	body.global_position = Vector3.ZERO
 	steps.advance(body, 1.0 / 60.0)
 	for i in 60:
 		body.global_position += Vector3(4.0 / 60.0, 0, 0)
 		steps.advance(body, 1.0 / 60.0)
-	_check(sink.count_of(&"footstep_grass") > before, "sv_surf_mute_steps 0 leaves the steps alone")
+	_check(sink.count_of(&"footstep_grass_run") > before, "sv_surf_mute_steps 0 leaves the steps alone")
 	rules.enabled = false
 	glide.keep_surfers([body])
 	glide.advance(body, 1.0 / 60.0)

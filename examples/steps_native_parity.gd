@@ -183,6 +183,7 @@ func _rig(native: bool) -> Dictionary:
 	steps.manager = m
 	steps.default_surface = &"concrete"
 	steps.surf_rules = rules
+	steps.default_gear = &"light"
 	steps.use_native = native
 	var slide := GSAudioSlide.new()
 	slide.manager = m

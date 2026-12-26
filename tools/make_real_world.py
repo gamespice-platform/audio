@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Builds the metal, water and room sounds from CC0 field recordings (stock/CREDITS.md).
+"""Builds the metal hit, splash and room sounds from CC0 field recordings (stock/CREDITS.md).
 
     python3 tools/make_real_world.py [--sources DIR]
 
@@ -17,17 +17,17 @@ import numpy as np
 RATE = 44100
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 STOCK = ROOT / "addons" / "gs_audio" / "stock"
-SOURCES = (834029, 182263, 351371, 342932, 585744, 870748, 627789, 212781, 177479)
+SOURCES = (182263, 351371, 585744, 870748, 627789, 212781, 177479)
 
 
-def fetch(folder: pathlib.Path) -> None:
+def fetch(folder: pathlib.Path, sources=SOURCES) -> None:
     folder.mkdir(parents=True, exist_ok=True)
 
     def get(url):
         req = urllib.request.Request(url, headers={"User-Agent": "asset-fetch"})
         return urllib.request.urlopen(req, timeout=120).read()
 
-    for sid in SOURCES:
+    for sid in sources:
         out = folder / f"{sid}.ogg"
         if out.exists():
             continue
@@ -104,17 +104,12 @@ def main() -> None:
     fetch(src)
     at = lambda sid: src / f"{sid}.ogg"
     (STOCK / "water").mkdir(exist_ok=True)
-    # Boots on a metal structure, one recorded step each.
-    for i, start in enumerate((1.05, 1.55, 2.13, 3.20, 4.35)):
-        write(f"footsteps/footstep_metal_{i}.ogg", one_shot(load(at(834029), start, start + 0.42), -5.0, -23.0, 90.0))
     # A round striking sheet and plate steel.
     takes = ((182263, 0.02, 0.45, 1.0), (182263, 2.37, 2.80, 1.0), (182263, 4.45, 4.77, 0.92),
              (182263, 7.19, 7.65, 0.95), (351371, 0.0, 0.40, 0.9))
     for i, (sid, start, end, pitch) in enumerate(takes):
         write(f"weapons/impact_metal_{i}.ogg", one_shot(load(at(sid), start, end, pitch=pitch), -8.0, -23.0, 180.0))
-    # Wading in shallow water, and a body going in.
-    for i, (start, end) in enumerate(((0.23, 0.62), (0.62, 1.10), (1.65, 2.20), (2.30, 2.72), (3.80, 4.35))):
-        write(f"water/footstep_water_{i}.ogg", one_shot(load(at(342932), start, end), -4.0, -22.0, 90.0))
+    # A body going in.
     for i, (start, end) in enumerate(((0.0, 1.7), (9.62, 11.30))):
         write(f"water/splash_{i}.ogg", one_shot(load(at(585744), start, end), -3.0, -19.0, 60.0))
     # Beds: a cave's real drips over a mine's running water, a slow rain, a utility room's plant.

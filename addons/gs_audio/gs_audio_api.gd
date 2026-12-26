@@ -48,5 +48,8 @@ extends RefCounted
 #     SPLASH_ID, water_defs(); GSAudioFootsteps.water, water_reach, in_water(), splash_pass().
 # 33: GSAudioEnclosure casts its rays in one GameSpice Sim call when present (GSSimRoomRays; native_enabled, static);
 #     GSAudioSlide.reach_every: ticks an answer of reach_squared() is kept.
-const LEVEL := 33
+# 34: field-recorded steps for twelve surfaces with run and landing sets; GSAudioStock.surface_of reads material and
+#     $surfaceprop words; gear rustle (GSAudioStock.GEAR_CLASSES, gear_defs); GSAudioFootsteps.attach, set_gear,
+#     default_gear, local_body, gear_distance.
+const LEVEL := 34
 const OLDEST := 1

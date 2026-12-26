@@ -25,5 +25,17 @@
         "author": "KuraiWolf; jc-sounds",
         "url": "https://opengameart.org/content/light-machine-gun",
         "title": "Weapon stock: Light Machine Gun and JC Sounds Sci-Fi Pack Vol 1 (modified); https://opengameart.org/content/jc-sounds-sci-fi-pack-vol-1"
+    },
+    {
+        "paths": [
+            "addons/gs_audio/stock/footsteps",
+            "addons/gs_audio/stock/landing",
+            "addons/gs_audio/stock/gear",
+            "addons/gs_audio/stock/water"
+        ],
+        "licence": "CC0-1.0",
+        "author": "14FPanskaBubik_Lukas; 200221-WeanBekker; alec_mackay; ChristopherJngs; dynamique; EchoCinematics; EricsSoundschmiede; felix.blume; florianreichelt; Frigus_XIII; gettinsomegamesounds; h2p34; IENBA; jackthemurray; justamudkip; KieranKeegan; kyles; loganzsound; LukeWSkywalker; MainQND; Nox_Sound; Oilcan03; ryansitz; serøutōnin--deprivəd; simonjeffery13; soundmary; SoundsofTheMachine; Stefan021; TRNGLE; vestibule-door; Vrymaa; xkeril; YannSauvin",
+        "url": "https://freesound.org",
+        "title": "Footstep, landing and gear stock cut from Freesound recordings (modified); per-file sources in addons/gs_audio/stock/CREDITS.md"
     }
 ]

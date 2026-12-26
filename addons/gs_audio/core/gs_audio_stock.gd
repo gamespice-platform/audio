@@ -2,7 +2,8 @@ class_name GSAudioStock
 extends RefCounted
 
 ## The family's stock footsteps and ambience beds, as [GSAudioDef]s a game adds to its own
-## catalogue. Files in [code]stock/[/code] beside this addon, every one CC0 (stock/CREDITS.md).
+## catalogue. Files in [code]stock/[/code] beside this addon, every one CC0 (stock/CREDITS.md). The steps and gear are cut from field
+## recordings by tools/make_footsteps.py.
 ##
 ## [codeblock]
 ## GSAudioStock.add_to(catalogue)          # skips any id the game already defines
@@ -10,8 +11,7 @@ extends RefCounted
 ##
 ## [b]Why an addon that "ships no audio" ships these.[/b] The rule is about the catalogue: a
 ## def names a path and never holds a stream, and that still holds. Footsteps and beds are
-## the same thirty-nine files in every game, and thirteen vendored copies are thirteen
-## places to fix a level. A game that wants its own defines the same id first and wins.
+## the same files in every game, and a vendored copy per game is a level to fix per game. A game that wants its own defines the same id first and wins.
 
 const FOOTSTEP_PREFIX := "footstep_"
 const SLIDE_PREFIX := "slide_"
@@ -25,31 +25,65 @@ const FLASHLIGHT_IDS: Array[StringName] = [&"flashlight_on", &"flashlight_off"]
 ## The landing thumps, light to hard (`stock/landing/`); see [method landing_id].
 const LANDING_IDS: Array[StringName] = [&"landing_light", &"landing_medium", &"landing_hard"]
 
-## Water: a wading step (five files) and a body going in (two), in `stock/water/`. Not surfaces: no collider says
-## "water", a game gives [GSAudioFootsteps] the volumes.
+## Water: a wading step at a walk and at a run, and a body going in, in `stock/water/`. A game gives
+## [GSAudioFootsteps] the volumes; a collider or material named water wades too.
 const WATER_STEP_ID := &"footstep_water"
+const WATER_RUN_ID := &"footstep_water_run"
 const SPLASH_ID := &"splash"
-const WATER_IDS: Array[StringName] = [WATER_STEP_ID, SPLASH_ID]
+const WATER_IDS: Array[StringName] = [WATER_STEP_ID, WATER_RUN_ID, SPLASH_ID]
 
-## Canonical surfaces, each with five files.
-const SURFACES: Array[StringName] = [&"concrete", &"wood", &"grass", &"snow", &"carpet", &"metal"]
+## Canonical dry surfaces, each with walk, run and landing sounds.
+const SURFACES: Array[StringName] = [
+	&"concrete", &"wood", &"metal", &"grate", &"dirt", &"gravel",
+	&"sand", &"grass", &"mud", &"snow", &"carpet", &"tile",
+]
 
-## Names a map or a material is likely to use, folded onto a surface that has files. A map
-## says `stone`; nobody should have to know the stock set calls it concrete.
-const ALIASES := {
-	"stone": &"concrete", "rock": &"concrete", "asphalt": &"concrete", "road": &"concrete",
-	"tile": &"concrete", "brick": &"concrete", "cement": &"concrete", "pavement": &"concrete",
-	"sidewalk": &"concrete", "kerb": &"concrete", "curb": &"concrete", "roof": &"concrete",
-	"plank": &"wood", "wooden": &"wood", "floorboard": &"wood", "deck": &"wood",
-	"parquet": &"wood", "gym": &"wood", "stage": &"wood",
-	"dirt": &"grass", "earth": &"grass", "mud": &"grass", "sand": &"grass", "gravel": &"grass",
-	"leaves": &"grass", "lawn": &"grass", "turf": &"grass", "field": &"grass",
-	"foliage": &"grass", "slime": &"grass", "moss": &"grass",
-	"ice": &"snow",
-	"rug": &"carpet", "fabric": &"carpet", "mat": &"carpet", "cloth": &"carpet", "foam": &"carpet",
-	"rubber": &"carpet", "linoleum": &"carpet", "mattress": &"carpet",
-	"steel": &"metal", "iron": &"metal", "grate": &"metal", "grating": &"metal", "tin": &"metal",
+## The gear a body carries, each a rustle played with its step (`stock/gear/`). A game may define its own
+## `gear_<name>` and `gear_<name>_own` defs for more.
+const GEAR_CLASSES: Array[StringName] = [&"light", &"tactical", &"rifle", &"pistol", &"heavy", &"melee"]
+## Class to [other bodies' id, the local player's id].
+const GEAR_IDS := {
+	&"light": [&"gear_light", &"gear_light_own"], &"tactical": [&"gear_tactical", &"gear_tactical_own"],
+	&"rifle": [&"gear_rifle", &"gear_rifle_own"], &"pistol": [&"gear_pistol", &"gear_pistol_own"],
+	&"heavy": [&"gear_heavy", &"gear_heavy_own"], &"melee": [&"gear_melee", &"gear_melee_own"],
 }
+
+## Words a map, a material, a texture path or an imported `$surfaceprop` is likely to use, folded onto a surface
+## that has files. In priority order: the first word a longer name contains wins.
+const ALIASES := {
+	"water": &"water", "slosh": &"water", "wade": &"water",
+	"grate": &"grate", "grating": &"grate", "chainlink": &"grate", "vent": &"grate", "duct": &"grate",
+	"catwalk": &"grate",
+	"sandstone": &"concrete",
+	"snow": &"snow", "ice": &"snow",
+	"carpet": &"carpet", "rug": &"carpet", "fabric": &"carpet", "cloth": &"carpet", "foam": &"carpet",
+	"rubber": &"carpet", "linoleum": &"carpet", "mattress": &"carpet", "mat": &"carpet",
+	"gravel": &"gravel", "pebble": &"gravel",
+	"sand": &"sand",
+	"mud": &"mud", "muck": &"mud", "slime": &"mud",
+	"dirt": &"dirt", "earth": &"dirt", "soil": &"dirt",
+	"grass": &"grass", "lawn": &"grass", "turf": &"grass", "leaves": &"grass", "foliage": &"grass",
+	"moss": &"grass", "field": &"grass",
+	"wood": &"wood", "plank": &"wood", "floorboard": &"wood", "parquet": &"wood", "deck": &"wood",
+	"gym": &"wood", "stage": &"wood", "cardboard": &"wood",
+	"metal": &"metal", "steel": &"metal", "iron": &"metal", "tin": &"metal", "computer": &"metal",
+	"tile": &"tile", "ceramic": &"tile", "porcelain": &"tile", "glass": &"tile", "marble": &"tile",
+	"concrete": &"concrete", "stone": &"concrete", "rock": &"concrete", "asphalt": &"concrete",
+	"road": &"concrete", "brick": &"concrete", "cement": &"concrete", "pavement": &"concrete",
+	"sidewalk": &"concrete", "kerb": &"concrete", "curb": &"concrete", "roof": &"concrete",
+	"plaster": &"concrete",
+}
+
+# Short words that sit inside unrelated ones: these name a surface only as a word of their own, or as its start.
+const _WHOLE_WORDS: Array[String] = ["mat", "tin", "rug", "gym", "water", "wade", "slosh"]
+const _WORD_STARTS: Array[String] = ["ice", "vent", "duct", "mud"]
+
+# Surfaces with no slide loop of their own.
+const _SLIDE_AS := {
+	&"grate": &"metal", &"dirt": &"grass", &"gravel": &"grass", &"sand": &"grass", &"mud": &"grass",
+	&"tile": &"concrete", &"water": &"generic",
+}
+const _SLIDE_SURFACES: Array[StringName] = [&"concrete", &"wood", &"grass", &"snow", &"carpet", &"metal"]
 
 ## Ambience beds, each a seamless 32 s loop at -24 LUFS.
 const BEDS: Array[StringName] = [
@@ -57,10 +91,10 @@ const BEDS: Array[StringName] = [
 	&"amb_eerie", &"amb_industrial", &"amb_cave", &"amb_rain",
 ]
 
-# Per surface: gain that brings the five sets to one loudness (grass is recorded about
-# 8 dB under the rest), and a pitch spread.
+# The files are level-matched; these keep a soft floor softer and a ringing one from cutting through.
 const _FOOTSTEP_GAIN := {
-	&"concrete": 0.0, &"wood": 0.0, &"grass": 5.0, &"snow": 0.0, &"carpet": 2.0, &"metal": -2.0,
+	&"concrete": -2.0, &"wood": -2.0, &"metal": -3.0, &"grate": -2.0, &"dirt": -2.0, &"gravel": -2.0,
+	&"sand": -3.0, &"grass": -3.0, &"mud": -2.0, &"snow": -2.0, &"carpet": -4.0, &"tile": -2.0,
 }
 
 
@@ -124,7 +158,7 @@ static var _surface_memo: Dictionary = {}
 
 
 ## A surface name from anything: a canonical one, an alias, or a longer name containing one
-## ("Floor_Wood_02", "snowbank"). Empty when nothing matches.
+## ("Floor_Wood_02", "snowbank", "metal/metalgrate013a"). `water` for water. Empty when nothing matches.
 static func surface_of(name: String) -> StringName:
 	var hit: Variant = _surface_memo.get(name)
 	if hit != null:
@@ -140,21 +174,35 @@ static func _surface_scan(name: String) -> StringName:
 	var low := name.to_lower()
 	if low.is_empty():
 		return &""
-	for s in SURFACES:
-		if low == String(s):
-			return s
 	if ALIASES.has(low):
 		return ALIASES[low]
-	for s in SURFACES:
-		if low.contains(String(s)):
-			return s
+	var words := _words(name)
 	for k: String in ALIASES:
-		if low.contains(k):
+		if not low.contains(k):
+			continue
+		if _WHOLE_WORDS.has(k):
+			if words.has(k):
+				return ALIASES[k]
+		elif _WORD_STARTS.has(k):
+			for w in words:
+				if w.begins_with(k):
+					return ALIASES[k]
+		else:
 			return ALIASES[k]
 	return &""
 
 
-## The sound id for a surface; an unknown one walks on concrete.
+# "Metal/IceFloor_02" as ["metal", "ice", "floor"].
+static func _words(name: String) -> PackedStringArray:
+	var snake := name.to_snake_case()
+	var spaced := ""
+	for i in snake.length():
+		var c := snake[i]
+		spaced += c if c >= "a" and c <= "z" else " "
+	return spaced.split(" ", false)
+
+
+## The sound id for a surface at a walk; an unknown one walks on concrete.
 static func footstep_id(surface: StringName) -> StringName:
 	var s := surface_of(String(surface))
 	return StringName(FOOTSTEP_PREFIX + String(s if s != &"" else &"concrete"))
@@ -163,6 +211,7 @@ static func footstep_id(surface: StringName) -> StringName:
 ## The slide loop for a surface; anything without its own is the generic ground scrape.
 static func slide_id(surface: StringName) -> StringName:
 	var s := surface_of(String(surface))
+	s = _SLIDE_AS.get(s, s)
 	return StringName(SLIDE_PREFIX + String(s if s != &"" else &"generic"))
 
 
@@ -171,7 +220,7 @@ static func slide_defs() -> Array[GSAudioDef]:
 	var out: Array[GSAudioDef] = []
 	var dir := directory().path_join("slides")
 	var names: Array[StringName] = [&"generic"]
-	names.append_array(SURFACES)
+	names.append_array(_SLIDE_SURFACES)
 	for s in names:
 		var d := GSAudioDef.new()
 		d.id = StringName(SLIDE_PREFIX + String(s))
@@ -206,32 +255,87 @@ static func surf_defs() -> Array[GSAudioDef]:
 	return [d]
 
 
+## Per surface: `footstep_<s>` (walk), `footstep_<s>_run` and `land_<s>`.
 static func footstep_defs() -> Array[GSAudioDef]:
 	var out: Array[GSAudioDef] = []
 	var dir := directory().path_join("footsteps")
 	for s in SURFACES:
-		var d := GSAudioDef.new()
-		d.id = StringName(FOOTSTEP_PREFIX + String(s))
-		d.kind = GSAudioDef.Kind.POSITIONAL_3D
-		d.bus = &"SFX"
-		var variants := PackedStringArray()
-		for i in 5:
-			variants.append(dir.path_join("footstep_%s_%d.ogg" % [s, i]))
-		d.path = variants[0]
-		d.variants = variants
-		d.gain_db = float(_FOOTSTEP_GAIN[s]) - 4.0
-		d.pitch_min = 0.92
-		d.pitch_max = 1.08
-		# Low priority: a footstep is the first thing a full pool gives up, and a gunshot
-		# never loses to one. Eight at once is a crowd; more is comb filtering.
-		d.priority = 20
-		d.max_concurrent = 8
-		# Heard across a room and a little more: footsteps are information in a hiding game,
-		# and at thirty metres they are nobody's business.
-		d.unit_size = 3.0
-		d.max_distance = 32.0
-		d.tags = [&"footstep"]
-		out.append(d)
+		var gain := float(_FOOTSTEP_GAIN[s])
+		for run: bool in [false, true]:
+			var suffix := "_run" if run else ""
+			# Low priority: a footstep is the first thing a full pool gives up, and a gunshot never loses to
+			# one. Heard across a room and a little more: steps are information in a hiding game.
+			var d := _varied(StringName(FOOTSTEP_PREFIX + String(s) + suffix),
+				dir.path_join("footstep_%s%s" % [s, suffix]), 6, gain, 22 if run else 20, 8, &"footstep")
+			d.pitch_min = 0.94
+			d.pitch_max = 1.06
+			out.append(d)
+		var land := _varied(StringName("land_%s" % s), directory().path_join("landing").path_join("land_%s" % s),
+			3, -4.0, 30, 4, &"landing")
+		land.pitch_min = 0.95
+		land.pitch_max = 1.05
+		out.append(land)
+	return out
+
+
+# A 3D def over `<stem>_0..<count-1>.ogg`.
+static func _varied(
+	id: StringName, stem: String, count: int, gain_db: float, priority: int, concurrent: int, tag: StringName
+) -> GSAudioDef:
+	var d := GSAudioDef.new()
+	d.id = id
+	d.kind = GSAudioDef.Kind.POSITIONAL_3D
+	d.bus = &"SFX"
+	var variants := PackedStringArray()
+	for i in count:
+		variants.append("%s_%d.ogg" % [stem, i])
+	d.path = variants[0]
+	d.variants = variants
+	d.gain_db = gain_db
+	d.priority = priority
+	d.max_concurrent = concurrent
+	d.unit_size = 3.0
+	d.max_distance = 32.0
+	d.tags = [tag]
+	return d
+
+
+## A surface's walk, run and landing ids; a catalogue without the run or landing def gets the walk step there.
+static func surface_ids(surface: StringName, catalogue: GSAudioCatalogue) -> Array[StringName]:
+	var walk := footstep_id(surface)
+	var word := String(walk).trim_prefix(FOOTSTEP_PREFIX)
+	var run := StringName("%s_run" % walk)
+	var land := run if word == "water" else StringName("land_%s" % word)
+	var ids: Array[StringName] = [walk, run, land]
+	if catalogue != null:
+		if not catalogue.has(run):
+			ids[1] = walk
+		if not catalogue.has(land):
+			ids[2] = walk
+	return ids
+
+
+## A gear class's ids for another body and for the local one; a game's own class is gear_<class> and gear_<class>_own.
+static func gear_ids(kind: StringName) -> Array[StringName]:
+	var ids: Array[StringName] = [StringName("gear_%s" % kind), StringName("gear_%s_own" % kind)]
+	return ids
+
+
+## Per gear class: `gear_<c>` for other bodies (short range, first to be given up, a few at once) and
+## `gear_<c>_own` for the local player (never culled). Both about 10 dB under a step.
+static func gear_defs() -> Array[GSAudioDef]:
+	var out: Array[GSAudioDef] = []
+	var dir := directory().path_join("gear")
+	for c in GEAR_CLASSES:
+		var ids: Array = GEAR_IDS[c]
+		for own: bool in [false, true]:
+			var d := _varied(ids[1 if own else 0], dir.path_join("gear_%s" % c), 6, -10.0,
+				35 if own else 10, 2 if own else 3, &"gear")
+			d.pitch_min = 0.93
+			d.pitch_max = 1.07
+			d.unit_size = 2.0
+			d.max_distance = 0.0 if own else 12.0
+			out.append(d)
 	return out
 
 
@@ -280,29 +384,16 @@ static func landing_defs() -> Array[GSAudioDef]:
 	return out
 
 
-## The wading step and the splash: 3D at the body, heard about as far as a footstep and a landing.
+## The wading steps and the splash: 3D at the body, heard about as far as a footstep and a landing.
 static func water_defs() -> Array[GSAudioDef]:
 	var out: Array[GSAudioDef] = []
 	var dir := directory().path_join("water")
 	for s: StringName in WATER_IDS:
-		var step := s == WATER_STEP_ID
-		var d := GSAudioDef.new()
-		d.id = s
-		d.kind = GSAudioDef.Kind.POSITIONAL_3D
-		d.bus = &"SFX"
-		var variants := PackedStringArray()
-		for i in 5 if step else 2:
-			variants.append(dir.path_join("%s_%d.ogg" % [s, i]))
-		d.path = variants[0]
-		d.variants = variants
-		d.gain_db = -4.0 if step else -5.0
+		var step := s != SPLASH_ID
+		var d := _varied(s, dir.path_join(String(s)), 6 if step else 2, -3.0 if step else -5.0,
+			20 if step else 30, 8 if step else 4, &"footstep" if step else &"splash")
 		d.pitch_min = 0.93
 		d.pitch_max = 1.07
-		d.priority = 20 if step else 30
-		d.max_concurrent = 8 if step else 4
-		d.unit_size = 3.0
-		d.max_distance = 32.0
-		d.tags = [&"footstep" if step else &"splash"]
 		out.append(d)
 	return out
 
@@ -339,9 +430,7 @@ static func ambience_defs() -> Array[GSAudioDef]:
 ## [param weapons] is false): for a game whose suite asserts its id list is whole.
 static func ids(weapons: bool = true) -> Array[StringName]:
 	var out: Array[StringName] = []
-	for s in SURFACES:
-		out.append(StringName(FOOTSTEP_PREFIX + String(s)))
-	for d in slide_defs():
+	for d in footstep_defs() + gear_defs() + slide_defs():
 		out.append(d.id)
 	out.append(SURF_GLIDE_ID)
 	out.append_array(BEDS)
@@ -356,11 +445,18 @@ static func ids(weapons: bool = true) -> Array[StringName]:
 
 ## Adds every stock def whose id the catalogue does not already have, the weapon sounds
 ## ([GSAudioWeaponStock]) included unless [param weapons] is false, so every game that
-## takes the stock has them. Returns how many.
+## takes the stock has them. A surface whose step the game defines gets no stock run or landing
+## beside it. Returns how many.
 static func add_to(catalogue: GSAudioCatalogue, weapons: bool = true) -> int:
 	var added := GSAudioWeaponStock.add_to(catalogue) if weapons else 0
-	for d in footstep_defs() + slide_defs() + surf_defs() + ambience_defs() + flashlight_defs() + landing_defs() + water_defs():
-		if catalogue.has(d.id):
+	var own := {}
+	for s in SURFACES:
+		var walk := StringName(FOOTSTEP_PREFIX + String(s))
+		if catalogue.has(walk) and not catalogue.find(walk).path.begins_with(directory()):
+			own[StringName(FOOTSTEP_PREFIX + String(s) + "_run")] = true
+			own[StringName("land_%s" % s)] = true
+	for d in footstep_defs() + gear_defs() + slide_defs() + surf_defs() + ambience_defs() + flashlight_defs() + landing_defs() + water_defs():
+		if catalogue.has(d.id) or own.has(d.id):
 			continue
 		catalogue.add(d)
 		added += 1

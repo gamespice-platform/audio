@@ -1,14 +1,12 @@
 class_name GSAudioFootsteps
 extends Node
 
-## Footsteps for every body that walks: the player, other players, bots. One node per game.
+## Footsteps and gear rustle for every body that walks: the player, other players, bots. One node per game.
 ##
 ## [codeblock]
-## var steps := GSAudioFootsteps.new()
-## steps.manager = audio_manager            # or found through GSRegistry
-## steps.default_surface = &"grass"         # the map's ground, for colliders that say nothing
-## add_child(steps)
-## steps.track(player_body)                 # a CharacterBody3D, or any Node3D
+## var steps := GSAudioFootsteps.attach(self, audio_manager, player_body, &"grass")
+## steps.track(bot_body)                    # a CharacterBody3D, or any Node3D
+## steps.set_gear(player_body, &"rifle")    # on a weapon switch; &"none" is silent
 ## [/codeblock]
 ##
 ## [b]A step is distance, not time.[/b] A step plays every [member stride_walk] to
@@ -51,6 +49,26 @@ var default_surface: StringName = &"concrete"
 ## `gs_fps_surface` is GameSpice Player Controller's own, so a map that already tells the movement
 ## what it is made of tells the footsteps too.
 var surface_metas: Array[StringName] = [&"surface", &"gs_fps_surface"]
+
+## The gear of a body neither [method set_gear] nor its `gear` option names: a [constant GSAudioStock.GEAR_CLASSES]
+## entry, or `none`.
+var default_gear: StringName = &"none"
+## The player's own body: its gear is never culled and is never refused for others'.
+var local_body: Node3D = null
+## Metres from the listener past which another body's gear is not played. 0 is no limit.
+@export_range(0.0, 100.0, 0.5) var gear_distance: float = 10.0
+
+# body -> gear class set by set_gear.
+var _gear: Dictionary[Variant, StringName] = {}
+# surface -> [walk id, run id, landing id], worked out once.
+var _ids: Dictionary[StringName, Array] = {} # values are Array[StringName]
+# gear class -> Array[StringName] [others' id, own id].
+var _gear_ids: Dictionary[StringName, Array] = {}
+# True while the step being played is a landing.
+var _landing: bool = false
+## What the native tick reports instead of a loudness for a landing.
+const _NATIVE_LANDING := -2.0
+const _NO_IDS: Array[StringName] = []
 
 ## Metres from the manager's listener past which a body is not stepped at all: no ground
 ## ray, no [signal stepped], no play. 0 steps every body. Set it a little past the loudest
@@ -102,16 +120,45 @@ var _native_keys: Array = []
 var _hooked: int = -1
 
 
+# hot-script: a cached class check
 ## Whether gs-sim's native audio tick is loaded and enabled.
 static func native_available() -> bool:
 	if _native_known < 0:
-		_native_known = 1 if ClassDB.class_exists(NATIVE_CLASS) else 0
+		# A library without the landing mark would play a landing as a run step.
+		_native_known = 1 if ClassDB.class_exists(NATIVE_CLASS) \
+			and ClassDB.class_has_method(NATIVE_CLASS, &"steps_marks_landings") else 0
 	return native_enabled and _native_known == 1
+
+
+## A steps node wired with the usual defaults: the stock sounds the manager's catalogue lacks are added, the
+## local body is tracked with light gear, and the node is added under [param parent].
+static func attach(
+	parent: Node, audio: GSAudioManager, own_body: Node3D = null, surface: StringName = &"concrete"
+) -> GSAudioFootsteps:
+	var steps := GSAudioFootsteps.new()
+	steps.name = "Footsteps"
+	steps.manager = audio
+	steps.default_surface = surface
+	steps.default_gear = &"light"
+	steps.local_body = own_body
+	if audio != null:
+		if audio.catalogue == null:
+			audio.catalogue = GSAudioCatalogue.new()
+		GSAudioStock.add_to(audio.catalogue, false)
+	parent.add_child(steps)
+	steps.track(own_body)
+	return steps
+
+
+# hot-script: called on a weapon switch
+## The gear a body is heard carrying, until it is untracked; cheap enough for every weapon switch.
+func set_gear(body: Node3D, kind: StringName) -> void:
+	_gear[body] = kind
 
 
 ## Starts stepping for a body. [param opts]: `surface` (fixed surface for this body),
 ## `loudness` (scale), `grounded` (a Callable returning bool, for a body that is not a
-## CharacterBody3D and knows better than a ray).
+## CharacterBody3D and knows better than a ray), `gear` (its class, unless [method set_gear] says).
 func track(body: Node3D, opts: Dictionary = {}) -> void:
 	if body == null:
 		return
@@ -122,6 +169,7 @@ func track(body: Node3D, opts: Dictionary = {}) -> void:
 	}
 
 
+# hot-script: called when the set of bodies changes
 ## Tracks exactly these bodies: starts the new ones and drops the rest. For a game that
 ## holds its players in a dictionary and calls this once a frame with its values.
 func keep(bodies: Array, opts: Dictionary = {}) -> void:
@@ -138,6 +186,7 @@ func keep(bodies: Array, opts: Dictionary = {}) -> void:
 			_native_release()
 			_bodies.erase(b)
 			_wet.erase(b)
+			_gear.erase(b)
 
 
 ## Whether [param bodies] are exactly the keys of [param followed] (a keep() call's usual frame), so keep() has nothing to
@@ -151,10 +200,12 @@ static func follows_exactly(bodies: Array, followed: Dictionary) -> bool: # perf
 	return true
 
 
+# hot-script: called when a body leaves
 func untrack(body: Node3D) -> void:
 	_native_release()
 	_bodies.erase(body)
 	_wet.erase(body)
+	_gear.erase(body)
 
 
 func is_tracking(body: Node3D) -> bool:
@@ -182,6 +233,7 @@ func _physics_process(delta: float) -> void:
 	for body: Variant in _bodies.keys():
 		if not is_instance_valid(body) or not (body as Node3D).is_inside_tree():
 			_bodies.erase(body)
+			_gear.erase(body)
 			continue
 		advance(body, delta)
 	GSFrameCost.add(&"footsteps", since)
@@ -195,19 +247,21 @@ func _native_ok() -> bool:
 	return _hooked == 0
 
 
+# hot-script: hands state to GSSimAudioSteps and plays only the step events it returns
 ## [method _physics_process] natively: the same advance over the bodies the native tick holds, the steps played here.
 func _native_pass(delta: float) -> void:
 	if _native == null:
 		_native = ClassDB.instantiate(NATIVE_CLASS)
 	if not _native_owns:
 		_native_load()
-	_native_tun.resize(6)
+	_native_tun.resize(7)
 	_native_tun[0] = quiet_speed
 	_native_tun[1] = run_speed
 	_native_tun[2] = stride_walk
 	_native_tun[3] = stride_run
 	_native_tun[4] = walk_loudness
 	_native_tun[5] = landing_air_time
+	_native_tun[6] = 1.0
 	var surf: Variant = null
 	if surf_rules != null and surf_rules.mute_steps:
 		surf = surf_rules.native_probe()
@@ -222,16 +276,21 @@ func _native_pass(delta: float) -> void:
 	for i in range(0, steps.size(), 2):
 		var body: Variant = steps[i]
 		var loudness := float(steps[i + 1])
-		if loudness < 0.0:
+		var landed := loudness == _NATIVE_LANDING
+		if loudness < 0.0 and not landed:
 			# Freed or out of the tree: the native tick dropped it already.
 			_bodies.erase(body)
+			_gear.erase(body)
 			var at := _native_keys.find(body)
 			if at >= 0:
 				_native_keys.remove_at(at)
 			continue
 		var st: Dictionary = _bodies.get(body, _NONE)
 		if not st.is_empty() and is_instance_valid(body):
-			_step(body, st, loudness)
+			if landed:
+				_land(body, st)
+			else:
+				_step(body, st, loudness)
 
 
 ## Hands every body's state to the native tick (the `grounded` option is read here, once).
@@ -338,7 +397,7 @@ func advance(body: Node3D, delta: float) -> void:
 	if not bool(st["grounded"]):
 		st["grounded"] = true
 		if float(st["air"]) >= landing_air_time:
-			_step(body, st, 1.0)
+			_land(body, st)
 			st["travelled"] = 0.0
 		st["air"] = 0.0
 	var speed := moved / delta
@@ -363,20 +422,57 @@ func _grounded(body: Node3D, st: Dictionary) -> bool:
 	return _ground_hit(body).size() > 0
 
 
+# hot-script: once per landing event
+# A landing is a full step through [method _step], so an override of it hears landings too.
+func _land(body: Node3D, st: Dictionary) -> void: # perf-lint: allow untyped_array the tracked body's mixed-value state, as in _step
+	_landing = true
+	_step(body, st, 1.0)
+	_landing = false
+
+
+# hot-script: once per step event, not per tick: the stride is GSSimAudioSteps
 func _step(body: Node3D, st: Dictionary, loudness: float) -> void:
 	var opts: Dictionary = st["opts"]
+	var fast := loudness >= (walk_loudness + 1.0) * 0.5
 	loudness *= float(opts.get("loudness", 1.0))
-	if not water.is_empty() and in_water(body.global_position):
+	var pos := body.global_position
+	if not water.is_empty() and in_water(pos):
 		stepped.emit(body, &"water", loudness)
 		if manager != null:
-			manager.play_at(GSAudioStock.WATER_STEP_ID, body.global_position, loudness)
+			manager.play_at(GSAudioStock.WATER_RUN_ID if fast or _landing else GSAudioStock.WATER_STEP_ID, pos, loudness)
+			_gear_step(body, opts, loudness)
 		return
 	var surface: StringName = opts.get("surface", &"")
 	if surface == &"":
 		surface = surface_under(body)
+	var landing := _landing
 	stepped.emit(body, surface, loudness)
 	if manager != null:
-		manager.play_at(GSAudioStock.footstep_id(surface), body.global_position, loudness)
+		var ids: Array[StringName] = _ids.get(surface, _NO_IDS)
+		if ids.is_empty():
+			ids = GSAudioStock.surface_ids(surface, manager.catalogue)
+			_ids[surface] = ids
+		manager.play_at(ids[2 if landing else (1 if fast else 0)], pos, loudness)
+		_gear_step(body, opts, loudness)
+
+
+# hot-script: once per step event, after a hard distance cull
+## The rustle of what a body carries, on its step: nothing for `none`, or for another body past
+## [member gear_distance].
+func _gear_step(body: Node3D, opts: Dictionary, loudness: float) -> void: # perf-lint: allow untyped_array the tracked body's mixed-value state, as in _step
+	var kind: StringName = _gear.get(body, opts.get("gear", default_gear))
+	if kind == &"none" or kind == &"":
+		return
+	var own := body == local_body
+	var pos := body.global_position
+	if not own and gear_distance > 0.0 \
+			and manager.listener_position.distance_squared_to(pos) > gear_distance * gear_distance:
+		return
+	var ids: Array[StringName] = _gear_ids.get(kind, _NO_IDS)
+	if ids.is_empty():
+		ids = GSAudioStock.gear_ids(kind)
+		_gear_ids[kind] = ids
+	manager.play_at(ids[1 if own else 0], pos, loudness)
 
 
 ## The surface under a body: what the ground collider says, else [member default_surface].

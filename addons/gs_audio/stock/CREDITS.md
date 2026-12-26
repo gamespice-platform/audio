@@ -2,19 +2,32 @@
 
 Every file here is CC0 1.0 (public domain dedication). Nothing here needs attribution; it is recorded so anybody can trace a file to its source.
 
-## footsteps/
+## Footsteps, landings and gear
 
-From **Impact Sounds** (1.0) by [Kenney](https://www.kenney.nl), CC0 1.0 ([licence](http://creativecommons.org/publicdomain/zero/1.0/)). Converted to mono Ogg Vorbis, otherwise unchanged except where noted.
+CC0 1.0 field and foley recordings from [Freesound](https://freesound.org): single events cut out, filtered, levelled and (for landings) layered by `tools/make_footsteps.py` (in the repository).
 
-| File | Original |
+| File | Recordings (author) |
 | --- | --- |
-| `footstep_carpet_0..4.ogg` | `footstep_carpet_000..004.ogg` |
-| `footstep_concrete_0..4.ogg` | `footstep_concrete_000..004.ogg` |
-| `footstep_grass_0..4.ogg` | `footstep_grass_000..004.ogg` |
-| `footstep_snow_0..4.ogg` | `footstep_snow_000..004.ogg` |
-| `footstep_wood_0..4.ogg` | `footstep_wood_000..004.ogg` |
-
-`footstep_metal_0..4.ogg` are recordings, not Kenney's (below).
+| `footsteps/footstep_concrete*`, `landing/land_concrete*` | [Footsteps on concrete](https://freesound.org/s/459964/) (florianreichelt), [footsteps on surfaced road in boots](https://freesound.org/s/456428/) (Frigus_XIII) |
+| `footsteps/footstep_wood*`, `landing/land_wood*` | [Footsteps_Wood_Walk_Mono.wav](https://freesound.org/s/543685/) (Nox_Sound), [Work boots on wood floor](https://freesound.org/s/798871/) (Stefan021) |
+| `footsteps/footstep_metal*`, `landing/land_metal*` | [Walking_and_running_on_a_steel_floor](https://freesound.org/s/809440/) (SoundsofTheMachine), [Footsteps On Metal](https://freesound.org/s/834029/) (IENBA), [Footsteps on Metal](https://freesound.org/s/698697/) (IENBA) |
+| `water/footstep_water*` | [Wading in Shallow Water.wav](https://freesound.org/s/342932/) (ryansitz), [Splashing Footsteps Shallow Water](https://freesound.org/s/861369/) (ChristopherJngs) |
+| `footsteps/footstep_grate*`, `landing/land_grate*` | [Boots on metal stairs](https://freesound.org/s/777604/) (YannSauvin), [Metal Grate Running](https://freesound.org/s/786977/) (Oilcan03), [catwalk running.wav](https://freesound.org/s/669072/) (vestibule-door), [Vent Footstep](https://freesound.org/s/650510/) (h2p34) |
+| `footsteps/footstep_dirt*`, `landing/land_dirt*` | [footsteps boots shoes dirt gravel walk short stop scuff.wav](https://freesound.org/s/452633/) (kyles), [Footsteps with rubber boots walking in the forest on branches and dirt road](https://freesound.org/s/668657/) (felix.blume) |
+| `footsteps/footstep_gravel*`, `landing/land_gravel*` | [Footsteps_Mountain_Boots_Gravel_Mono.wav](https://freesound.org/s/556002/) (Nox_Sound) |
+| `footsteps/footstep_sand*`, `landing/land_sand*` | [Soft sand steps.wav](https://freesound.org/s/543714/) (200221-WeanBekker) |
+| `footsteps/footstep_grass*`, `landing/land_grass*` | [Footsteps_Mountain_Boots_Grass_Mono.wav](https://freesound.org/s/556042/) (Nox_Sound) |
+| `footsteps/footstep_mud*`, `landing/land_mud*` | [Footsteps Mud - Walk & run](https://freesound.org/s/770097/) (Vrymaa), [Footsteps_Mountain_Boots_Mud_Mono.wav](https://freesound.org/s/548384/) (Nox_Sound) |
+| `footsteps/footstep_snow*`, `landing/land_snow*` | [Footsteps_Mountain_Boots_Snow_Walk_Mono.wav](https://freesound.org/s/613849/) (Nox_Sound) |
+| `footsteps/footstep_carpet*`, `landing/land_carpet*` | [Footsteps on Carpet](https://freesound.org/s/853599/) (justamudkip), [boots on carpet loop.wav](https://freesound.org/s/581398/) (LukeWSkywalker) |
+| `footsteps/footstep_tile*`, `landing/land_tile*` | [footstops - stone tile floor.wav](https://freesound.org/s/117631/) (soundmary), [Footsteps On Tile](https://freesound.org/s/834027/) (IENBA) |
+| `landing/landing_{light,medium,hard}` | [Footsteps_Mountain_Boots_Rock_Jump_Sequence_Mono.wav](https://freesound.org/s/558477/) (Nox_Sound), [Jump to concrete.WAV](https://freesound.org/s/418538/) (14FPanskaBubik_Lukas), [Landing_Gravel_2.wav](https://freesound.org/s/422750/) (KieranKeegan), [Jump Into Gravel.MP3](https://freesound.org/s/132901/) (EchoCinematics), [footsteps boots wood planks loose jump.wav](https://freesound.org/s/463670/) (alec_mackay) |
+| `gear/gear_light*` | [Walking Foley (different speeds)](https://freesound.org/s/754248/) (simonjeffery13), [Clothes movements (walking foley)](https://freesound.org/s/788342/) (xkeril), [Jacket Clothing movements](https://freesound.org/s/837948/) (MainQND) |
+| `gear/gear_tactical*` | [Backpack movement foley and zipper](https://freesound.org/s/378064/) (TRNGLE), [Boots and Gear on Old Wooden Stairs](https://freesound.org/s/878284/) (loganzsound) |
+| `gear/gear_rifle*` | [A rifle being moved around and rattled constantly. Bright sounding](https://freesound.org/s/719241/) (serøutōnin--deprivəd), [A rifle being moved around and handled w/ magazine removals](https://freesound.org/s/725403/) (serøutōnin--deprivəd), [AR15 M4 Gun Hardware Magazine Movement Sounds](https://freesound.org/s/393732/) (jackthemurray) |
+| `gear/gear_pistol*` | [A pistol being moved around and handled w/ foley](https://freesound.org/s/725400/) (serøutōnin--deprivəd), [A pistol or revolver being holstered/unholstered; 3 takes](https://freesound.org/s/755986/) (serøutōnin--deprivəd) |
+| `gear/gear_heavy*` | [Basic Gun Rattling and Magazine Loading](https://freesound.org/s/847479/) (gettinsomegamesounds), [Metal rattling](https://freesound.org/s/617023/) (dynamique), [chain light solid rattle various rough and soft SM leash3.flac](https://freesound.org/s/637356/) (kyles) |
+| `gear/gear_melee*` | [boots_leather_bend_creaking_squeeze.wav](https://freesound.org/s/454624/) (EricsSoundschmiede), [Jacket Clothing movements](https://freesound.org/s/837948/) (MainQND) |
 
 ## Recorded metal, water and room sounds
 
@@ -22,10 +35,8 @@ CC0 1.0 field recordings from [Freesound](https://freesound.org), cut, filtered,
 
 | File | Recording | Author |
 | --- | --- | --- |
-| `footsteps/footstep_metal_0..4` | [Footsteps On Metal](https://freesound.org/s/834029/) | IENBA |
 | `weapons/impact_metal_0..3` | [bullet hit metal](https://freesound.org/s/182263/) | martian |
 | `weapons/impact_metal_4` | [HeavyBulletPing](https://freesound.org/s/351371/) | wilhellboy |
-| `water/footstep_water_0..4` | [wading in shallow water](https://freesound.org/s/342932/) | ryansitz |
 | `water/splash_0..1` | [jump into water](https://freesound.org/s/585744/) | Nox_Sound |
 | `ambience/amb_cave` | [giant cave drips](https://freesound.org/s/870748/), [mine dripping](https://freesound.org/s/627789/) | CHallSmith, poots |
 | `ambience/amb_rain` | [slowly raining loop](https://freesound.org/s/177479/) | unfa |
@@ -94,10 +105,6 @@ Seven looping slide scrapes (`slide_generic`, `slide_concrete`, `slide_metal`, `
 ## flashlight/
 
 `flashlight_on.ogg` and `flashlight_off.ogg` are synthesised by `tools/make_flashlight_stock.py` (in the repository, not the addon) from fixed seeds: filtered noise bursts and damped resonances, no recordings and no third-party samples. Dedicated to the public domain under CC0 1.0 by the Gamespice audio authors.
-
-## landing/
-
-`landing_light.ogg`, `landing_medium.ogg` and `landing_hard.ogg` are synthesised by `tools/make_landing_stock.py` (in the repository, not the addon) from fixed seeds: a falling sine body thump and low-passed noise, no recordings and no third-party samples. Dedicated to the public domain under CC0 1.0 by the Gamespice audio authors.
 
 ## surf/
 

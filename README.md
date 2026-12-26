@@ -74,7 +74,7 @@ When the pool is full the lowest-priority voice is stolen. If nothing has lower 
 
 | Feature | What it does |
 | --- | --- |
-| `GSAudioFootsteps` | One step per stride for the player, other players and bots, by surface (a collider's `surface` meta, a `surface_wood` group, or a name like `Floor_Wood`). Silent when creeping. |
+| `GSAudioFootsteps` | One step per stride for the player, other players and bots, by surface (a collider's `surface` meta, a `surface_wood` group, or a name like `Floor_Wood`). Walk, run and landing sounds, plus the rustle of each body's gear (`set_gear`). Silent when creeping. |
 | `GSAudioSlide` | A looping scrape by surface, louder and higher with speed. One positional voice per sliding body. |
 | `GSAudioSurf` / `GSAudioSurfRules` | A glide loop on ramps too steep to stand on, and silenced steps there. Every value is an `sv_surf_*` cvar. |
 | `GSAudioAmbience` | A crossfaded ambience bed per map, with zones that swap it. |
@@ -92,7 +92,7 @@ Full per-file credits are in [addons/gs_audio/stock/CREDITS.md](addons/gs_audio/
 
 | Sounds | Source | Licence |
 | --- | --- | --- |
-| Footsteps | [Kenney](https://www.kenney.nl), Impact Sounds | CC0 |
+| Footsteps, landings, gear | [Freesound](https://freesound.org) recordings cut by `tools/make_footsteps.py` | CC0 |
 | Wind and birdsong beds | Thimras, park recordings | CC0 |
 | Other ambience beds, surf glide | Synthesised by `tools/make_ambience.py` | CC0 |
 | Weapon sounds | CC0 recordings cut and layered by `tools/make_weapon_stock.py` | CC0 |
