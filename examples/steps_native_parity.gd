@@ -33,6 +33,8 @@ var _diffs: Dictionary = {}
 var _counts := {"step": 0, "slide": 0, "surf": 0, "play": 0, "surfing": 0, "flat": 0}
 var _usec := [[0, 0, 0], [0, 0, 0]]  # per rig: footsteps, slide, surf
 var _probe_answers: Array = [[], []]
+var _was_wet := {}
+var _splashed: int = 0
 
 
 func _ready() -> void:
@@ -292,6 +294,12 @@ func _configure(rig: Dictionary) -> void:
 	slide.reach = 0.0 if t >= 100 and t < 140 else (15.0 if t >= 180 and t < 220 else -1.0)
 	surf.reach = 20.0 if t >= 360 else -1.0
 	surf.enabled = not (t >= 380 and t < 390)
+	# Water after a while, so bodies already inside it make no splash and the rest splash going in.
+	var water: Array[AABB] = []
+	if t >= 40:
+		water = [AABB(Vector3(-70, -1, -70), Vector3(65, 2.5, 140)), AABB(Vector3(10, -1, -70), Vector3(20, 9, 140))]
+	steps.water = water
+	steps.water_reach = 0.8 if t < 280 else 1.6
 
 
 func _step_world() -> void:
@@ -368,6 +376,13 @@ func _compare() -> void:
 	sb.forget()
 	# The native tick holds the footstep state; written back here, outside the timed passes.
 	(b["steps"] as GSAudioFootsteps).native_sync()
+	var wet_b: Dictionary = (b["steps"] as GSAudioFootsteps)._wet
+	if (a["steps"] as GSAudioFootsteps)._wet != wet_b:
+		_diff("water state", "%s against %s" % [(a["steps"] as GSAudioFootsteps)._wet, wet_b])
+	for key: Variant in wet_b:
+		if wet_b[key] and _was_wet.get(key) == false:
+			_splashed += 1
+		_was_wet[key] = wet_b[key]
 	_compare_state("footstep state", (a["steps"] as GSAudioFootsteps)._bodies, (b["steps"] as GSAudioFootsteps)._bodies,
 		["last", "travelled", "air", "grounded"])
 	for node in ["slide", "surf"]:
@@ -395,7 +410,7 @@ func _compare_state(what: String, da: Dictionary, db: Dictionary, fields: Array)
 
 
 func _report_run() -> void:
-	for what in ["signals", "plays", "footstep state", "slide state", "surf state", "voices"]:
+	for what in ["signals", "plays", "footstep state", "water state", "slide state", "surf state", "voices"]:
 		_check(not _diffs.has(what), "%s equal after every tick %s" % [what, _diffs.get(what, "")])
 	_check(int(_counts["step"]) > 50 and int(_counts["slide"]) > 20 and int(_counts["surf"]) > 2,
 		"over a run that steps, slides and surfs (%d steps, %d slide and %d surf starts and stops, %d plays)" % [
@@ -409,6 +424,8 @@ func _report_run() -> void:
 		"while rig A never did")
 	_check(slide_b._native_shapes == 1 and (_rigs[1]["surf"] as GSAudioSlide)._native_shapes == 1,
 		"and rig B's loops were shaped natively")
+	if ClassDB.class_has_method(GSAudioFootsteps.NATIVE_CLASS, &"splash_tick"):
+		_check(steps_b._native_splash and _splashed > 5, "and bodies splashed natively (%d went in)" % _splashed)
 	_check_own_curve()
 	for k in 3:
 		_line("   time  %s: script %.1f us/tick, native %.1f us/tick (%d bodies)" % [

@@ -105,7 +105,7 @@ var _ground_query_body: int = 0
 const NATIVE_CLASS := &"GSSimAudioSteps"
 ## What the native tick does itself: a subclass overriding one keeps the script. `surface_under`, `_step` and
 ## [signal stepped] run on both paths.
-const HOOKS: PackedStringArray = ["advance", "_grounded", "_ground_hit"]
+const HOOKS: PackedStringArray = ["advance", "_grounded", "_ground_hit", "splash_pass", "in_water"]
 ## Whether the native tick is used when present. On by default: the packed native passes hold the bodies' state
 ## and make about four engine calls a body, measured about twice as fast as this script for footsteps and surf
 ## (examples/steps_native_parity prints both).
@@ -120,6 +120,8 @@ var _native_surf_args := PackedFloat64Array()
 # loaded once ([method _native_load]) and kept there until the tracked set changes ([method _native_release]).
 var _native_owns: bool = false
 var _native_keys: Array = []
+# Whether the loaded gs-sim runs the splash pass too (it then holds [member _wet] with the rest).
+var _native_splash: bool = false
 # Whether this node's script overrides a hook (-1: not asked yet); asked once, a script's methods do not change.
 var _hooked: int = -1
 
@@ -227,13 +229,13 @@ func _physics_process(delta: float) -> void:
 	if manager == null:
 		manager = GSRegistry.get_node_service(GSAudioManager.SERVICE) as GSAudioManager
 	var since := GSFrameCost.now()
-	if not water.is_empty():
-		splash_pass()
 	if use_native and native_available() and _native_ok():
 		_native_pass(delta)
 		GSFrameCost.add(&"footsteps", since)
 		return
 	_native_release()
+	if not water.is_empty():
+		splash_pass()
 	for body: Variant in _bodies.keys():
 		if not is_instance_valid(body) or not (body as Node3D).is_inside_tree():
 			_bodies.erase(body)
@@ -256,8 +258,14 @@ func _native_ok() -> bool:
 func _native_pass(delta: float) -> void:
 	if _native == null:
 		_native = ClassDB.instantiate(NATIVE_CLASS)
+		_native_splash = ClassDB.class_has_method(NATIVE_CLASS, &"splash_tick")
+	# An older library has no splash pass: the script's runs, over its own [member _wet].
+	if not water.is_empty() and not _native_splash:
+		splash_pass()
 	if not _native_owns:
 		_native_load()
+	if not water.is_empty() and _native_splash:
+		_native_splash_pass()
 	_native_tun.resize(7)
 	_native_tun[0] = quiet_speed
 	_native_tun[1] = run_speed
@@ -316,7 +324,27 @@ func _native_load() -> void:
 		var g: Variant = (st["opts"] as Dictionary).get("grounded")
 		grounded[i] = g if g is Callable else null
 	_native.call(&"steps_load", _native_keys, state, grounded)
+	if _native_splash:
+		var wet := PackedByteArray()
+		wet.resize(_native_keys.size())
+		for i in _native_keys.size():
+			if _wet.has(_native_keys[i]):
+				wet[i] = 2 if _wet[_native_keys[i]] else 1
+		_native.call(&"splash_load", wet)
 	_native_owns = true
+
+
+## [method splash_pass] natively: one call over the loaded bodies, the splashes played here.
+func _native_splash_pass() -> void:
+	var splashed: Array = _native.call(&"splash_tick", water, water_reach)
+	if manager == null:
+		return
+	for i in range(0, splashed.size(), 2):
+		var st: Dictionary = _bodies.get(splashed[i], _NONE)
+		if st.is_empty():
+			continue
+		var opts: Dictionary = st["opts"]
+		manager.play_at(GSAudioStock.SPLASH_ID, splashed[i + 1], float(opts.get("loudness", 1.0)))
 
 
 ## Writes the native tick's state back into [member _bodies] (it keeps holding it). A suite calls this before
@@ -333,6 +361,11 @@ func native_sync() -> void:
 		st["travelled"] = state[i * 6 + 3]
 		st["air"] = state[i * 6 + 4]
 		st["grounded"] = state[i * 6 + 5] != 0.0
+	if _native_splash:
+		var wet: PackedByteArray = _native.call(&"splash_state")
+		for i in mini(_native_keys.size(), wet.size()):
+			if wet[i] != 0 and _bodies.has(_native_keys[i]):
+				_wet[_native_keys[i]] = wet[i] == 2
 
 
 ## Takes the state back from the native tick before [member _bodies] changes; the next native pass loads it again.
@@ -355,6 +388,8 @@ func in_water(pos: Vector3) -> bool:
 ## A splash for every tracked body that was dry and now is not; a body first seen in water makes none. Public so a
 ## suite can run it with no physics running.
 func splash_pass() -> void:
+	if _native_splash:
+		_native_release()
 	for body: Variant in _bodies:
 		if not is_instance_valid(body) or not (body as Node3D).is_inside_tree():
 			continue
