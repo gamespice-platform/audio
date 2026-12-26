@@ -174,6 +174,12 @@ func _footsteps_gear(steps: GSAudioFootsteps, body: Node3D, m: GSAudioManager) -
 		body.global_position += Vector3(2.5 / 60.0, 0, 0)
 		steps.advance(body, 1.0 / 60.0)
 	_check(sink.count_of(&"gear_rifle_own") == own, "none is silent")
+	steps.gear_of = func(_who: Node3D) -> StringName: return &"melee"
+	for i in 90:
+		body.global_position += Vector3(2.5 / 60.0, 0, 0)
+		steps.advance(body, 1.0 / 60.0)
+	_check(sink.count_of(&"gear_melee_own") > 0, "gear_of answers over the set class")
+	steps.gear_of = Callable()
 	steps.local_body = null
 	steps.default_surface = &"grass"
 	m.listener_position = Vector3.ZERO

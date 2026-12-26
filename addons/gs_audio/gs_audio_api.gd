@@ -51,5 +51,6 @@ extends RefCounted
 # 34: field-recorded steps for twelve surfaces with run and landing sets; GSAudioStock.surface_of reads material and
 #     $surfaceprop words; gear rustle (GSAudioStock.GEAR_CLASSES, gear_defs); GSAudioFootsteps.attach, set_gear,
 #     default_gear, local_body, gear_distance.
-const LEVEL := 34
+# 35: GSAudioFootsteps.gear_of answers a body's gear class when its step plays.
+const LEVEL := 35
 const OLDEST := 1

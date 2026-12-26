@@ -58,6 +58,10 @@ var local_body: Node3D = null
 ## Metres from the listener past which another body's gear is not played. 0 is no limit.
 @export_range(0.0, 100.0, 0.5) var gear_distance: float = 10.0
 
+## Optional `func(body: Node3D) -> StringName`, asked only when that body's step plays, so a game reads
+## the held weapon then instead of following every switch. Empty answer: the usual rules.
+var gear_of: Callable = Callable()
+
 # body -> gear class set by set_gear.
 var _gear: Dictionary[Variant, StringName] = {}
 # surface -> [walk id, run id, landing id], worked out once.
@@ -460,13 +464,17 @@ func _step(body: Node3D, st: Dictionary, loudness: float) -> void:
 ## The rustle of what a body carries, on its step: nothing for `none`, or for another body past
 ## [member gear_distance].
 func _gear_step(body: Node3D, opts: Dictionary, loudness: float) -> void: # perf-lint: allow untyped_array the tracked body's mixed-value state, as in _step
-	var kind: StringName = _gear.get(body, opts.get("gear", default_gear))
-	if kind == &"none" or kind == &"":
-		return
 	var own := body == local_body
 	var pos := body.global_position
 	if not own and gear_distance > 0.0 \
 			and manager.listener_position.distance_squared_to(pos) > gear_distance * gear_distance:
+		return
+	var kind: StringName = &""
+	if gear_of.is_valid():
+		kind = gear_of.call(body)  # perf-lint: allow dynamic_call once per audible step event
+	if kind == &"":
+		kind = _gear.get(body, opts.get("gear", default_gear))
+	if kind == &"none" or kind == &"":
 		return
 	var ids: Array[StringName] = _gear_ids.get(kind, _NO_IDS)
 	if ids.is_empty():

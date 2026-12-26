@@ -67,7 +67,7 @@ One node per game; `track(body)` for the player, other players and bots.
 - **`stepped(body, surface, loudness)`** is what a listening bot hears, so a game needs no second footstep system for its AI.
 
 - **Water is boxes the game gives** (`water`, world AABBs; a map's swim volumes). A step with the body or its feet in one is `footstep_water` (`stepped` says surface `water`), and a tracked body going from dry to wet plays `splash` once.
-- **Gear rustles on the step**, from the same event, so it costs no second loop. `set_gear(body, kind)` (or the `gear` option of `track`, or `default_gear`) names a `GSAudioStock.GEAR_CLASSES` class; `none` is silent. `local_body` hears its own gear; another body's is dropped past `gear_distance` (10 m) and is the first thing a full pool refuses.
+- **Gear rustles on the step**, from the same event, so it costs no second loop. `set_gear(body, kind)` (or the `gear` option of `track`, or `default_gear`) names a `GSAudioStock.GEAR_CLASSES` class; `none` is silent. `gear_of` (a Callable taking the body) answers when the step plays, for a class that follows the held weapon; an empty answer falls back to these. `local_body` hears its own gear; another body's is dropped past `gear_distance` (10 m) and is the first thing a full pool refuses.
 - **One call wires it**: `GSAudioFootsteps.attach(parent, audio, own_body, surface)` adds the stock defs the catalogue lacks and tracks the local body with light gear.
 
 ## Ambience: `GSAudioAmbience`
