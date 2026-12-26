@@ -321,6 +321,27 @@ static func gear_ids(kind: StringName) -> Array[StringName]:
 	return ids
 
 
+# Words of a weapon id that name its gear class; "rifle" covers everything slung.
+const _WEAPON_GEAR := {
+	&"melee": "knife axe dagger hammer hatchet mallet pickaxe shiv spade shovel fists bat crowbar machete sword katana melee",
+	&"pistol": "pistol revolver derringer deagle glock usp sidearm",
+	&"heavy": "lmg minigun launcher m79 m249 rocket",
+	&"rifle": "rifle carbine bullpup smg shotgun spas sniper marksman dmr m4 m4a1 ak ak47 vss awp mp5 p90 ump45 mac10 famas galil aug scout m3 xm1014 beamer",
+}
+
+
+## The gear class a weapon id is carried as (`zz_lmg` is heavy), or empty when its words name none, which
+## [member GSAudioFootsteps.gear_of] reads as "the body's usual gear".
+static func gear_of_weapon(id: StringName) -> StringName:
+	var words := String(id).to_lower().split("_", false)
+	for kind: StringName in _WEAPON_GEAR:
+		var known: PackedStringArray = String(_WEAPON_GEAR[kind]).split(" ")
+		for word in words:
+			if known.has(word):
+				return kind
+	return &""
+
+
 ## Per gear class: `gear_<c>` for other bodies (short range, first to be given up, a few at once) and
 ## `gear_<c>_own` for the local player (never culled). Both about 10 dB under a step.
 static func gear_defs() -> Array[GSAudioDef]:

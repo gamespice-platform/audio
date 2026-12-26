@@ -125,6 +125,9 @@ func _footsteps_gear(steps: GSAudioFootsteps, body: Node3D, m: GSAudioManager) -
 			"solidmetal": &"metal", "metalgrate": &"grate", "Vent_Floor01": &"grate", "woodpanel": &"wood",
 			"mudslipperywater": &"mud", "ceiling_tile": &"tile"}[word]
 		_check(GSAudioStock.surface_of(word) == want, "%s is %s (%s)" % [word, want, GSAudioStock.surface_of(word)])
+	for pair: Array in [["zz_lmg", "heavy"], ["machine_pistol", "pistol"], ["battle_rifle", "rifle"], ["zz_knife", "melee"], ["frag", ""]]:
+		var got := GSAudioStock.gear_of_weapon(StringName(pair[0]))
+		_check(got == StringName(pair[1]), "%s is carried as '%s' ('%s')" % [pair[0], pair[1], got])
 	var sink := m.sink as GSAudioSinkNull
 	var on := [true]
 	steps.default_surface = &"sand"
