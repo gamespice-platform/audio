@@ -59,8 +59,8 @@ var use_native: bool = true
 static var _native_known: int = -1
 var _native: Object = null
 # The class whose own [constant VOICE_HOOKS] the native gate stands for, and the one surface its loops have (empty: the
-# ground is asked every tick).
-var _voice_script: Script = GSAudioSlide
+# ground is asked every tick). Set in _init: a script that is its own member's default value is never freed.
+var _voice_script: Script
 var _voice_surface: StringName = &""
 # Whether the native gate holds every body's `last` instead of [member _bodies] (loaded once by
 # [method _native_load], kept until the tracked set changes: [method _native_release]). It follows `on` by its own
@@ -84,6 +84,10 @@ var _reach_sq: float = 0.0
 var _reach_for := Vector2.INF
 var _reach_catalogue: GSAudioCatalogue = null
 var _reach_defs: int = -1
+
+
+func _init() -> void:
+	_voice_script = GSAudioSlide
 
 
 ## Whether gs-sim's native audio tick is loaded and enabled. A library older than `slide_step` runs the script.
