@@ -53,5 +53,6 @@ extends RefCounted
 #     default_gear, local_body, gear_distance.
 # 35: GSAudioFootsteps.gear_of answers a body's gear class when its step plays; GSAudioStock.gear_of_weapon(id).
 # 36: GSShotDef.lift_db and GSAudioDef.ceiling_lift_db: a sound louder than the rest close to the listener.
-const LEVEL := 36
+# 37: GSShotPlayer.min_lift_db.
+const LEVEL := 37
 const OLDEST := 1

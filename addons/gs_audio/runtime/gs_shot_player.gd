@@ -28,6 +28,11 @@ func seed_rolls(value: int) -> void:
 	_rng.seed = value
 
 
+## Every shot registered from here on has at least this [member GSShotDef.lift_db] (swings and throws, which end
+## within 100 m, keep theirs): a player for the local gun alone stands it over everybody else's.
+var min_lift_db := 0.0
+
+
 ## Adds [param shot]'s files to the manager's catalogue. The reverb bus is created when an enclosure is set.
 func register(shot: GSShotDef) -> GSResult:
 	if manager == null or manager.catalogue == null:
@@ -40,6 +45,8 @@ func register(shot: GSShotDef) -> GSResult:
 		var made := enclosure.ensure_bus()
 		if not made.ok:
 			return made
+	if shot.max_distance > 100.0:
+		shot.lift_db = maxf(shot.lift_db, min_lift_db)
 	for d in shot.defs(tail_bus):
 		var _added := manager.catalogue.add(d)
 	_shots[shot.id] = shot

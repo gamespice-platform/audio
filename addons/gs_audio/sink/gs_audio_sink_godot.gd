@@ -102,11 +102,9 @@ func play(request: Dictionary) -> int:
 		return 0
 
 	player.stream = stream
-	_configure(player, kind, request)
 	# A decoded copy is stored with headroom and made up here. See the decoder.
 	var trim_db := _PCM.HEADROOM_DB if _PCM.is_copy(stream) else 0.0
-	if trim_db != 0.0:
-		player.set(&"volume_db", float(request.get("volume_db", 0.0)) + trim_db)
+	_configure(player, kind, request, trim_db)
 
 	var handle := _next
 	_next += 1
@@ -163,9 +161,9 @@ func _banked(key: Variant) -> AudioStream:
 	return entry as AudioStream
 
 
-func _configure(player: Node, kind: int, request: Dictionary) -> void:
+func _configure(player: Node, kind: int, request: Dictionary, trim_db: float) -> void:
 	player.bus = str(request.get("bus", "Master"))
-	player.volume_db = float(request.get("volume_db", 0.0))
+	player.volume_db = float(request.get("volume_db", 0.0)) + trim_db
 	player.pitch_scale = float(request.get("pitch", 1.0))
 	match kind:
 		GSAudioDef.Kind.POSITIONAL_3D:
@@ -174,7 +172,7 @@ func _configure(player: Node, kind: int, request: Dictionary) -> void:
 			p3.unit_size = float(request.get("unit_size", 10.0))
 			p3.max_distance = float(request.get("max_distance", 0.0))
 			# Always set: the player is pooled and may last have played a louder sound.
-			p3.max_db = CEILING_DB + float(request.get("ceiling_lift_db", 0.0))
+			p3.max_db = CEILING_DB + float(request.get("ceiling_lift_db", 0.0)) + trim_db  # it clamps after volume_db
 		GSAudioDef.Kind.POSITIONAL_2D:
 			var p2 := player as AudioStreamPlayer2D
 			var pos: Vector3 = request.get("position", Vector3.ZERO)
