@@ -29,38 +29,28 @@ var min_normal_y: float = 0.02
 ## Physics layers the ramp probe sees.
 var mask: int = 0xFFFFFFFF
 
-var _seen: Dictionary = {}
-# One query reused for every probe (a ray per body per tick otherwise allocates an object and an array each time).
-var _query: PhysicsRayQueryParameters3D = null
-var _query_body: int = 0
-
-## GameSpice Sim's native probe ([code]GSSimSurfProbe[/code]): the same ray, ramp test and per-frame cache, used when
-## the extension is loaded, [member native_enabled] and [member use_native] are on and no subclass overrides one of
-## [constant HOOKS]. Footsteps and the surf glide share it through [method native_probe].
+const _Native := preload("res://addons/gs_audio/core/gs_audio_native.gd")
+## GameSpice Sim's probe ([code]GSSimSurfProbe[/code]): the ray, the ramp test and the per-frame cache. Footsteps and the
+## surf glide share it through [method native_probe]. Without the library nobody surfs.
 const NATIVE_CLASS := &"GSSimSurfProbe"
-## What the native probe answers itself: rules overriding one keep the script.
-const HOOKS: PackedStringArray = ["is_surfing", "is_ramp_normal", "frame_hit"]
-## Whether the native probe is used when present. On by default: the packed native passes hold the bodies' state
-## and make about four engine calls a body, measured about twice as fast as this script for footsteps and surf
-## (examples/steps_native_parity prints both).
-static var native_enabled: bool = true
-## These rules' own switch beside [member native_enabled].
-var use_native: bool = true
-static var _native_known: int = -1
+## Rules overriding this one are asked themselves, body by body.
+const HOOKS: PackedStringArray = ["is_surfing"]
 var _native: Object = null
+var _native_asked: bool = false
 
 
-## The native probe [method is_surfing] asks (to be asked with [method native_args]), or null when the script answers.
+## The probe [method is_surfing] asks (to be asked with [method native_args]), or null when an override answers.
 func native_probe() -> Object:
-	if not use_native or not native_enabled:
-		return null
-	if _native == null:
-		if _native_known < 0:
-			_native_known = 1 if ClassDB.class_exists(NATIVE_CLASS) else 0
-		if _native_known != 1 or GSNativeHooks.overridden(self, GSAudioSurfRules, HOOKS, "surf rules"):
-			return null
-		_native = ClassDB.instantiate(NATIVE_CLASS)
+	if not _native_asked:
+		_bind_native()
 	return _native
+
+
+## Makes the probe, once for these rules.
+func _bind_native() -> void:
+	_native_asked = true
+	if not GSNativeHooks.overridden(self, GSAudioSurfRules, HOOKS, "surf rules"):
+		_native = _Native.make(NATIVE_CLASS, &"is_surfing", 208)
 
 
 ## [param out] filled with the native probe's arguments: probe, mask, min and max normal y.
@@ -150,60 +140,10 @@ func shape(speed: float) -> Vector2:
 	return Vector2(t * volume, lerpf(pitch_low, pitch_high, t) + 0.05 * maxf(speed / maxf(full_speed, 0.01) - 1.0, 0.0))
 
 
-## Whether [param normal] is a face too steep to stand on and not a wall.
-func is_ramp_normal(normal: Vector3) -> bool:
-	return normal.y > min_normal_y and normal.y < max_normal_y
-
-
 ## Whether [param body] is on a surf ramp now (a ray down; cached for the physics frame).
 func is_surfing(body: Node3D) -> bool:
 	var native := native_probe()
-	if native != null:
-		return native.call(&"is_surfing", body, probe, mask, min_normal_y, max_normal_y)
-	var frame := Engine.get_physics_frames()
-	var id := body.get_instance_id()
-	var cached: Variant = _seen.get(id)
-	if cached != null and int(cached[0]) == frame:
-		return bool(cached[1])
-	var yes := false
-	var world := body.get_world_3d()
-	if world != null:
-		var pos := body.global_position
-		if _query == null:
-			_query = PhysicsRayQueryParameters3D.new()
-		var q := _query
-		q.from = pos + Vector3.UP * 0.3
-		q.to = pos + Vector3.DOWN * probe
-		q.collision_mask = mask
-		if _query_body != id:
-			_query_body = id
-			q.exclude = [(body as CollisionObject3D).get_rid()] if body is CollisionObject3D else []
-		var hit := world.direct_space_state.intersect_ray(q)
-		yes = not hit.is_empty() and is_ramp_normal(hit.get("normal", Vector3.UP))
-		if _seen.size() > 256:
-			_seen.clear()
-		_seen[id] = [frame, yes, hit, pos, probe, mask]
-		return yes
-	if _seen.size() > 256:
-		_seen.clear()
-	_seen[id] = [frame, yes]
-	return yes
-
-
-## What a ray straight down from 0.3 m above [param at] to [param depth] below it, seeing [param ray_mask] and not [param body], hits, read from the longer ray [method is_surfing] cast for [param body] at [param at] this physics frame.
-## The same hit when it lies within [param depth], empty when past it or none; null when no such ray was cast (another frame, the body moved, the native probe answered, another mask, or [member probe] shorter than [param depth]). [GSAudioFootsteps] reads its ground from it.
-func frame_hit(body: Node3D, at: Vector3, depth: float, ray_mask: int) -> Variant:
-	var cached: Variant = _seen.get(body.get_instance_id())
-	if cached == null:
-		return null
-	var c: Array = cached
-	if c.size() < 6 or int(c[0]) != Engine.get_physics_frames() or c[3] != at or int(c[5]) != ray_mask \
-			or float(c[4]) < depth:
-		return null
-	var hit: Dictionary = c[2]
-	if hit.is_empty() or (hit["position"] as Vector3).y >= at.y - depth:
-		return hit
-	return {}
+	return native != null and bool(native.call(&"is_surfing", body, probe, mask, min_normal_y, max_normal_y))
 
 
 func describe() -> Dictionary:

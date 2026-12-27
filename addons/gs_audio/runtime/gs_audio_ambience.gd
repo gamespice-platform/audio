@@ -68,6 +68,7 @@ var _current: StringName = &""
 var _voices: Dictionary = {}
 var _since_check := 0.0
 var _stopped := false
+var _native: Object = ClassDB.instantiate(GSAmbience.NATIVE_CLASS)
 
 
 ## The map's bed. Called on every map load; an empty id plays [member fallback_bed]. [param map_level]
@@ -140,16 +141,13 @@ func _gain() -> float:
 	return level * drive * (_map_level if _map_level >= 0.0 else _profile_level)
 
 
+## The timed look for another bed, and the fades; [method _choose] is asked when the bed has to change or restart.
+# native-twin: GSSimAmbience.bed_step
 func _process(delta: float) -> void:
 	if manager == null:
 		manager = GSRegistry.get_node_service(GSAudioManager.SERVICE) as GSAudioManager
-		if manager == null:
-			return
-	_since_check += delta
-	if _since_check >= check_seconds:
-		_since_check = 0.0
-		_choose()
-	_ease(delta)
+	if manager != null and _native != null:
+		_native.bed_step(self, delta) # perf-lint: allow dynamic_call the library has no script type
 
 
 func _choose() -> void:
@@ -198,23 +196,6 @@ func _handle_of(id: StringName) -> int:
 		if _voices[h]["id"] == id and float(_voices[h]["target"]) > 0.0 and manager.is_playing(h):
 			return h
 	return 0
-
-
-func _ease(delta: float) -> void:
-	if _voices.is_empty() or manager == null:
-		return
-	var step := delta / maxf(fade_seconds, 0.01)
-	for h: int in _voices.keys():
-		var v: Dictionary = _voices[h]
-		var g := move_toward(float(v["gain"]), float(v["target"]), step)
-		v["gain"] = g
-		if g <= 0.0 and float(v["target"]) <= 0.0:
-			manager.stop(h)
-			_voices.erase(h)
-			continue
-		# An equal-power curve, so a crossfade does not dip in the middle.
-		if not manager.shape(h, maxf(sin(g * PI * 0.5), 0.001) * _gain()):
-			_voices.erase(h)
 
 
 func describe() -> Dictionary:

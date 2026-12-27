@@ -97,32 +97,33 @@ var far_shed := 0
 
 ## GameSpice Sim's sound desk: [method _start] and the Godot sink's start path in one native call.
 const DESK_CLASS := &"GSSimAudioDesk"
-## What the desk does itself: a subclass overriding one keeps the script.
-const DESK_HOOKS: PackedStringArray = ["_start", "_roll", "_volume_db", "_pitch", "_release"]
+const _Native := preload("res://addons/gs_audio/core/gs_audio_native.gd")
 const _SINK_HOOKS: PackedStringArray = ["play", "_stream_for", "_pcm_for", "_looped", "_take", "_configure", "_kind_of"]
-## Whether the desk is used when the library has it.
-var use_native := true:
-	set(value):
-		use_native = value
-		_attach_desk()
-## The desk that starts this manager's sounds, or null when the script does. It shares the manager's dictionaries.
+## The desk that starts this manager's sounds; null without the library, and then nothing plays. It shares the manager's dictionaries.
 var desk: Object = null
 ## The same desk for another native pass; null when a subclass's own [method play_at] has to hear each sound.
 var play_at_desk: Object = null
+## The same desk for the native ambience layers; null when a game's own manager or sink has to shape each voice.
+var shape_desk: Object = null
 
 
 func _attach_desk() -> void:
 	desk = null
 	play_at_desk = null
-	if not use_native or sink == null or not ClassDB.class_exists(DESK_CLASS) \
-			or GSNativeHooks.overridden(self, GSAudioManager, DESK_HOOKS, "sound desk"):
+	shape_desk = null
+	if sink == null:
+		return
+	desk = _Native.make(DESK_CLASS, &"start", 196)
+	if desk == null:
 		return
 	var pool := sink is GSAudioSinkGodot \
 			and not GSNativeHooks.overridden(sink, GSAudioSinkGodot, _SINK_HOOKS, "sound pool")
-	desk = ClassDB.instantiate(DESK_CLASS)
 	desk.call(&"attach", self, sink, pool)
 	if not GSNativeHooks.overridden(self, GSAudioManager, ["play_at"], "play_at"):
 		play_at_desk = desk
+	if pool and not GSNativeHooks.overridden(self, GSAudioManager, ["shape", "is_playing"], "shape") \
+			and not GSNativeHooks.overridden(sink, GSAudioSinkGodot, ["shape", "is_playing"], "pool shape"):
+		shape_desk = desk
 
 
 func setup() -> GSResult:
@@ -211,73 +212,9 @@ func _start(
 	volume_scale: float,
 	pitch_scale: float = 1.0
 ) -> int:
-	if desk != null:
-		# perf-lint: allow dynamic_call the optional library has no script type
-		return int(desk.call(&"start", id, position, positioned, volume_scale, pitch_scale))
-	var def := catalogue.find(id) if catalogue != null else null
-	if def == null:
-		# A refusal, not a failure. A client playing a game whose content it has not fully
-		# downloaded asks for ids it does not have, and an effect never changes the
-		# simulation -- so dropping one is always safe. Silence is the right outcome; a
-		# red line per shot is not.
-		played.emit(id, 0, &"unknown")
+	if desk == null:
 		return 0
-
-	if positioned and def.max_distance > 0.0:
-		if listener_position.distance_to(position) > def.max_distance:
-			played.emit(id, 0, &"distance")
-			return 0
-
-	var now := Time.get_ticks_msec()
-	if def.cooldown_ms > 0:
-		var last := int(_last_started_ms.get(id, -1000000))
-		if now - last < def.cooldown_ms:
-			played.emit(id, 0, &"cooldown")
-			return 0
-
-	if def.max_concurrent > 0 and int(_concurrent.get(id, 0)) >= def.max_concurrent:
-		# Reaped here as well as in _process, and this is not belt and braces. `_process`
-		# does not run while the tree is paused, and a pause menu is exactly when nothing
-		# finishes -- so a manager that only reaps in _process comes back from a pause with
-		# every concurrency count stuck at its cap and stays silent for the rest of the
-		# session. Reaping at the point of refusal makes the count correct whenever it is
-		# actually consulted.
-		_reap()
-	if def.max_concurrent > 0 and int(_concurrent.get(id, 0)) >= def.max_concurrent:
-		# Twelve identical rifles half a millisecond apart is not twelve gunshots -- it is
-		# one gunshot twelve times as loud, with comb filtering. Three is a crowd.
-		played.emit(id, 0, &"concurrent")
-		return 0
-
-	var roll_a := _roll()
-	var roll_b := _roll()
-	var rolled_pitch := def.pick_pitch(roll_b)
-	var request := {
-		"id": String(id),
-		"path": def.pick_path(roll_a),
-		"bus": String(def.bus),
-		"volume_db": _volume_db(def.gain_db + loudness_trim_db, volume_scale),
-		"pitch": _pitch(rolled_pitch, pitch_scale),
-		"kind": def.kind if positioned else GSAudioDef.Kind.FLAT,
-		"position": position,
-		"unit_size": def.unit_size,
-		"ceiling_lift_db": def.ceiling_lift_db,
-		"max_distance": def.max_distance,
-		"looping": def.looping,
-		"priority": def.priority,
-	}
-
-	var handle := sink.play(request)
-	if handle == 0:
-		played.emit(id, 0, &"voices")
-		return 0
-
-	_playing[handle] = id
-	_voice_base[handle] = {"gain_db": def.gain_db + loudness_trim_db, "pitch": rolled_pitch}
-	_concurrent[id] = int(_concurrent.get(id, 0)) + 1
-	_last_started_ms[id] = now
-	played.emit(id, handle, &"ok")
-	return handle
+	return int(desk.call(&"start", id, position, positioned, volume_scale, pitch_scale))  # perf-lint: allow dynamic_call the library has no script type
 
 
 func stop(handle: int) -> void:
@@ -616,13 +553,6 @@ func _ramp(_handle: int, _from_db: float, _to_db: float, _seconds: float) -> voi
 
 
 # --- Reporting --------------------------------------------------------------
-
-func _roll() -> float:
-	if roll_source != null and roll_source.has_method("unit_at"):
-		_roll_index += 1
-		return float(roll_source.call("unit_at", _roll_index))
-	return randf()
-
 
 func describe() -> Dictionary:
 	var u := sink.usage() if sink != null else {"playing": 0, "capacity": 0}

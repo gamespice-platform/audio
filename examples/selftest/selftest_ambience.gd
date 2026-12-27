@@ -59,7 +59,7 @@ func _test_ambience_and_loudness() -> void:
 	amb._choose()
 	_check(amb.current_bed() == &"amb_indoor", "walking into a zone swaps the bed")
 	for i in 90:
-		amb._ease(1.0 / 60.0)
+		amb._process(1.0 / 60.0)
 	_check(
 		sink.count_of(&"amb_night") == 1 and m.describe()["playing"] == 1,
 		"the old bed fades out and stops, the new one stays (%s playing)" % str(m.describe()["playing"])

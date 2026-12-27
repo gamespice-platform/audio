@@ -38,20 +38,16 @@ var _misses := 0
 var _target_size := 20.0
 var _target_open := 1.0
 var _swept := false
-var _query := PhysicsRayQueryParameters3D.new()
 var _reverb: AudioEffectReverb = null
 var _comb: AudioEffectDelay = null
 var _bus_index := -1
 
-## GameSpice Sim's room rays ([code]GSSimRoomRays[/code]): one call casts a step's rays, the same answers as the script's.
-## Used when the extension is loaded and [member native_enabled] is on; [method feed] gets every answer either way.
+## GameSpice Sim's room rays ([code]GSSimRoomRays[/code]): one call casts a step's rays, eases the room and writes the
+## effects. Without the library [method step] measures nothing; [method feed] and [method advance] still work.
 const NATIVE_CLASS := &"GSSimRoomRays"
-static var native_enabled: bool = true
+const _Native := preload("res://addons/gs_audio/core/gs_audio_native.gd")
 var _native: Object = null
-var _native_asked := false
-## Overriding one of these keeps the whole step in script, where [method feed] gets each ray (logged once).
-const HOOKS: PackedStringArray = ["feed", "advance", "reverb_params", "tight", "comb_delay_ms", "classify", "tightness",
-	"_to_outdoor", "_pick_class", "_apply_reverb"]
+var _native_asked: bool = false
 # The native step works on this object's own properties, read and written by name: a rename needs gs-sim's too.
 ## Time [method step] has been given since it last worked; below 0 the next call works at once.
 var _banked := -1.0
@@ -179,34 +175,25 @@ func step(delta: float, at: Vector3, space: PhysicsDirectSpaceState3D) -> void:
 		return
 	delta += maxf(_banked, 0.0)
 	_banked = 0.0
-	var outside := not rules.enclosure or space == null
-	if not outside and _dirs.size() != rules.rays:
+	if rules.enclosure and space != null and _dirs.size() != rules.rays:
 		_dirs = fibonacci(rules.rays)
 		_cursor = 0
-	if native_enabled and _room_rays() != null:
-		_native.call(&"step", self, delta, space, at)  # perf-lint: allow dynamic_call the optional library has no script type
-		return
-	if outside:
-		_to_outdoor(delta)
-		return
-	_query.from = at
-	_query.collision_mask = mask
-	_query.exclude = exclude
-	for _i in rays_per_step:
-		_query.to = at + _dirs[_cursor] * max_range
-		var hit := space.intersect_ray(_query)
-		feed(at.distance_to(hit["position"]) if not hit.is_empty() else -1.0)
-	advance(delta)
+	if _room_rays() != null:
+		_native.call(&"step", self, delta, space, at)  # perf-lint: allow dynamic_call the library has no script type
 
 
 ## The native rays, made on the first ask; null without the library.
 # hot-script: looks the native class up once, then returns the kept object
 func _room_rays() -> Object:
 	if not _native_asked:
-		_native_asked = true
-		if ClassDB.class_has_method(NATIVE_CLASS, &"step") and not GSNativeHooks.overridden(self, GSAudioEnclosure, HOOKS, "room"):
-			_native = ClassDB.instantiate(NATIVE_CLASS)
+		_bind_native()
 	return _native
+
+
+## Makes the native rays, once an enclosure.
+func _bind_native() -> void:
+	_native_asked = true
+	_native = _Native.make(NATIVE_CLASS, &"step", 174)
 
 
 ## One ray's answer: the hit distance in metres, or negative for a miss. A sweep ends after [member GSShotRules.rays] rays.
@@ -270,13 +257,6 @@ func describe() -> Dictionary:
 	out["size"] = size
 	out["openness"] = openness
 	return out
-
-
-func _to_outdoor(delta: float) -> void:
-	_target_size = max_range
-	_target_open = 1.0
-	_swept = true
-	advance(delta)
 
 
 func _pick_class() -> void:

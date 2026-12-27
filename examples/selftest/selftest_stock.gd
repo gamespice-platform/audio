@@ -144,38 +144,38 @@ func _test_slide() -> void:
 
 	for i in 30:
 		body.global_position += Vector3(8.0 / 60.0, 0, 0)
-		slide.advance(body, 1.0 / 60.0)
+		slide._physics_process(1.0 / 60.0)
 	_check(started.is_empty() and sink.count_of(&"slide_metal") == 0, "walking without a slide is silent")
 
 	on[0] = true
 	for i in 90:
 		body.global_position += Vector3(8.0 / 60.0, 0, 0)
-		slide.advance(body, 1.0 / 60.0)
+		slide._physics_process(1.0 / 60.0)
 	_check(started.size() == 1 and started[0] == &"metal", "start fires once, with the surface")
 	_check(sink.count_of(&"slide_metal") == 1, "and one loop plays on it, not one a frame")
 
 	for i in 90:
 		body.global_position += Vector3(2.0 / 60.0, 0, 0)
-		slide.advance(body, 1.0 / 60.0)
+		slide._physics_process(1.0 / 60.0)
 	_check(sink.count_of(&"slide_metal") == 1, "slowing down shapes the same loop")
 
 	on[0] = false
-	slide.advance(body, 1.0 / 60.0)
-	slide.advance(body, 1.0 / 60.0)
+	slide._physics_process(1.0 / 60.0)
+	slide._physics_process(1.0 / 60.0)
 	_check(stopped.size() == 1 and not slide.is_sliding(body), "stop fires once when the slide ends")
 
 	slide.enabled = false
 	on[0] = true
 	for i in 10:
 		body.global_position += Vector3(8.0 / 60.0, 0, 0)
-		slide.advance(body, 1.0 / 60.0)
+		slide._physics_process(1.0 / 60.0)
 	_check(started.size() == 1, "the server's switch silences it")
 	slide.enabled = true
 	slide.untrack(body)
 	slide.track(body, func() -> bool: return true)
 	for i in 5:
 		body.global_position += Vector3(8.0 / 60.0, 0, 0)
-		slide.advance(body, 1.0 / 60.0)
+		slide._physics_process(1.0 / 60.0)
 	_check(started.size() == 2 and started[1] == &"", "no surface named plays the generic loop")
 	_check(sink.count_of(&"slide_generic") == 1, "slide_generic is the one that played")
 	slide.untrack(body)
@@ -241,15 +241,15 @@ func _check_surf_asks(m: GSAudioManager) -> void:
 		return true)
 	for i in 5:
 		body.global_position += Vector3(1.0 / 60.0, 0, 0)
-		surf.advance(body, 1.0 / 60.0)
+		surf._physics_process(1.0 / 60.0)
 	_check(asked[0] == 0 and not surf.is_sliding(body), "a surf body under the quiet speed is not asked")
 	for i in 5:
 		body.global_position += Vector3(10.0 / 60.0, 0, 0)
-		surf.advance(body, 1.0 / 60.0)
+		surf._physics_process(1.0 / 60.0)
 	_check(asked[0] == 5 and surf.is_sliding(body), "past it, it is asked every tick and glides")
 	for i in 3:
 		body.global_position += Vector3(1.0 / 60.0, 0, 0)
-		surf.advance(body, 1.0 / 60.0)
+		surf._physics_process(1.0 / 60.0)
 	_check(asked[0] == 8 and surf.is_sliding(body), "and a gliding body is asked even when slow")
 	surf.untrack(body)
 	surf.queue_free()
@@ -262,7 +262,7 @@ func _check_freed_slide(m: GSAudioManager, slide: GSAudioSlide) -> void:
 	slide.track(doomed, func() -> bool: return true, {"surface": &"metal"})
 	for i in 5:
 		doomed.global_position += Vector3(8.0 / 60.0, 0, 0)
-		slide.advance(doomed, 1.0 / 60.0)
+		slide._physics_process(1.0 / 60.0)
 	var handle := int(slide._bodies[doomed]["handle"])
 	var catcher := _ErrorCatcher.new()
 	OS.add_logger(catcher)
@@ -307,45 +307,45 @@ func _test_surf() -> void:
 	add_child(body)
 	steps.track(body, {"grounded": func() -> bool: return true})
 	glide.keep_surfers([body])
-	glide.advance(body, 1.0 / 60.0)
-	steps.advance(body, 1.0 / 60.0)
+	glide._physics_process(1.0 / 60.0)
+	steps._physics_process(1.0 / 60.0)
 
 	steps.surf_rules = rules
 	for i in 120:
 		body.global_position += Vector3(14.0 / 60.0, 0, 0)
-		steps.advance(body, 1.0 / 60.0)
-		glide.advance(body, 1.0 / 60.0)
+		steps._physics_process(1.0 / 60.0)
+		glide._physics_process(1.0 / 60.0)
 	_check(sink.count_of(&"footstep_grass") + sink.count_of(&"footstep_grass_run") == 0, "no step is heard on a ramp")
 	_check(sink.count_of(&"surf_glide") == 1 and glide.is_sliding(body), "one glide loop plays, not one a frame")
 	var h := int(glide._bodies[body]["handle"])
 	var mid := float(sink.voice(h).get("pitch", 0.0))
 	for i in 60:
 		body.global_position += Vector3(26.0 / 60.0, 0, 0)
-		glide.advance(body, 1.0 / 60.0)
+		glide._physics_process(1.0 / 60.0)
 	_check(float(sink.voice(h).get("pitch", 0.0)) > mid and sink.count_of(&"surf_glide") == 1, "going faster raises the same loop's pitch")
 
 	rules.on = false
-	glide.advance(body, 1.0 / 60.0)
+	glide._physics_process(1.0 / 60.0)
 	_check(not glide.is_sliding(body) and not m.is_playing(h), "leaving the ramp ends the glide")
 	body.global_position = Vector3.ZERO
-	steps.advance(body, 1.0 / 60.0)
+	steps._physics_process(1.0 / 60.0)
 	for i in 60:
 		body.global_position += Vector3(4.0 / 60.0, 0, 0)
-		steps.advance(body, 1.0 / 60.0)
+		steps._physics_process(1.0 / 60.0)
 	_check(sink.count_of(&"footstep_grass_run") > 0, "and walking steps again")
 
 	rules.on = true
 	rules.mute_steps = false
 	var before := sink.count_of(&"footstep_grass_run")
 	body.global_position = Vector3.ZERO
-	steps.advance(body, 1.0 / 60.0)
+	steps._physics_process(1.0 / 60.0)
 	for i in 60:
 		body.global_position += Vector3(4.0 / 60.0, 0, 0)
-		steps.advance(body, 1.0 / 60.0)
+		steps._physics_process(1.0 / 60.0)
 	_check(sink.count_of(&"footstep_grass_run") > before, "sv_surf_mute_steps 0 leaves the steps alone")
 	rules.enabled = false
 	glide.keep_surfers([body])
-	glide.advance(body, 1.0 / 60.0)
+	glide._physics_process(1.0 / 60.0)
 	_check(not glide.is_sliding(body), "sv_surf_sounds 0 silences the glide")
 
 	body.queue_free()
@@ -365,7 +365,6 @@ func _check_surf_rules() -> FakeSurf:
 	_check(rules.apply_values({"quiet_speed": 6, "sv_surf_mute_steps": false, "pitch_high": "1.5"}) == 3 and rules.quiet_speed == 6.0 and not rules.mute_steps and rules.pitch_high == 1.5, "a profile hands over field names, cvar names, bools and strings")
 	rules = FakeSurf.new()
 	_check(rules.shape(rules.quiet_speed - 1.0).x == 0.0 and is_equal_approx(rules.shape(rules.full_speed).x, rules.volume) and rules.shape(30.0).y > rules.shape(10.0).y, "volume and pitch rise with speed, silent below the quiet speed")
-	_check(rules.is_ramp_normal(Vector3(0.7, 0.5, 0).normalized()) and not rules.is_ramp_normal(Vector3.UP) and not rules.is_ramp_normal(Vector3.RIGHT), "a ramp is steeper than walkable and not a wall")
 	return rules
 
 

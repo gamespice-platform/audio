@@ -13,7 +13,7 @@ extends "selftest/selftest_synth.gd"
 ## [/codeblock]
 
 const SECTIONS := 31
-const CHECKS := 445
+const CHECKS := 442
 
 func _ready() -> void:
 	GSLog.set_level(GSLog.Level.ERROR)
@@ -30,35 +30,38 @@ func _run() -> void:
 	_test_definitions()
 	_test_catalogue()
 	_test_mixer_curve()
-	await _test_limits()
-	await _test_fade_timer()
-	_test_stealing()
-	_test_music_and_ducking()
+	await _native_only(_test_limits)
+	await _native_only(_test_fade_timer)
+	await _native_only(_test_stealing)
+	await _native_only(_test_music_and_ducking)
 	_test_synth()
-	_test_shaping()
-	_test_stock()
-	_test_footsteps()
-	_test_slide()
-	_test_surf()
-	_test_native_overrides()
-	_test_shots()
-	_test_pool_prewarm()
-	_test_shot_tail_cap()
-	_test_ambience_and_loudness()
-	_test_creepy_ambience()
-	_test_ambience_director()
+	await _native_only(_test_shaping)
+	await _native_only(_test_stock)
+	await _native_only(_test_footsteps)
+	await _native_only(_test_slide)
+	await _native_only(_test_surf)
+	await _native_only(_test_native_overrides)
+	await _native_only(_test_shots)
+	await _native_only(_test_pool_prewarm)
+	await _native_only(_test_shot_tail_cap)
+	await _native_only(_test_ambience_and_loudness)
+	await _native_only(_test_creepy_ambience)
+	await _native_only(_test_ambience_director)
 	_test_raw_fallback()
-	_test_cheap_starts()
+	await _native_only(_test_cheap_starts)
 	await _test_sliced_decode()
-	await _test_warm()
-	_test_hurt_sound()
-	_test_voice_queue()
-	await _test_game_audio()
-	await _test_game_audio_bake()
+	await _native_only(_test_warm)
+	await _native_only(_test_hurt_sound)
+	await _native_only(_test_voice_queue)
+	await _native_only(_test_game_audio)
+	await _native_only(_test_game_audio_bake)
 	_test_nothing_kept_alive_at_exit()
 
 	_line("")
-	_line("%d sections, %d passed, %d failed" % [_section_count, _passed, _failed])
+	_line("%d sections, %d passed, %d failed, %d skipped" % [_section_count, _passed, _failed, _skipped])
+	if _skipped > 0:
+		get_tree().quit(1 if _failed > 0 else 0)
+		return
 
 	if _section_count != SECTIONS:
 		_line("ERROR: %d of %d sections ran." % [_section_count, SECTIONS])
@@ -729,42 +732,34 @@ class LoudSteps extends GSAudioFootsteps:
 		return &"metal"
 
 
-class CountedSteps extends GSAudioFootsteps:
-	var asked := 0
-
-	func advance(_body: Node3D, _delta: float) -> void:
-		asked += 1
-
-
-class CountedSurf extends GSAudioSurf:
-	func _is_surfer(_b: Node3D) -> bool:
-		return true
-
-
 class FlatRules extends GSAudioSurfRules:
 	func is_surfing(_body: Node3D) -> bool:
 		return true
 
 
-## A game's override takes effect with the native passes on: a hook the native pass calls stays native, one it replaces runs.
+## A game's own surface and ramp answers are asked by the native passes.
 func _test_native_overrides() -> void:
 	_section("a subclass of the native passes still takes effect")
+	var cat := GSAudioCatalogue.new()
+	GSAudioStock.add_to(cat)
+	var m := _manager(cat, 32)
 	var loud := LoudSteps.new()
-	var counted := CountedSteps.new()
-	var surf := CountedSurf.new()
-	_check(loud._native_ok() and not counted._native_ok(), "only an override of a native step selects the script")
-	_check(not surf._native_ok(), "and a surfer question of the game's own does too")
-	_check(FlatRules.new().native_probe() == null, "rules that answer is_surfing themselves are asked in script")
+	loud.manager = m
+	add_child(loud)
+	loud.set_physics_process(false)
 	var body := Node3D.new()
 	add_child(body)
-	add_child(counted)
-	counted.track(body)
-	counted._physics_process(0.016)
-	_check(counted.asked == 1, "the overridden advance is called")
+	loud.track(body, {"grounded": func() -> bool: return true})
+	var heard: Array = []
+	loud.stepped.connect(func(_b: Node3D, s: StringName, _l: float) -> void: heard.append(s))
+	for i in 120:
+		body.global_position += Vector3(4.0 / 60.0, 0, 0)
+		loud._physics_process(1.0 / 60.0)
+	_check(not heard.is_empty() and heard.all(func(s: StringName) -> bool: return s == &"metal"), "an overridden surface_under names every step (%d)" % heard.size())
+	_check(FlatRules.new().native_probe() == null, "rules that answer is_surfing themselves are asked in script")
 	loud.free()
-	surf.free()
-	counted.free()
 	body.free()
+	m.queue_free()
 
 
 func _test_game_audio_bake() -> void:

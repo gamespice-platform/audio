@@ -10,6 +10,10 @@ var _events: Array = []
 
 func _ready() -> void:
 	GSLog.set_level(GSLog.Level.ERROR)
+	if not has_desk():
+		_line("SKIPPED: every sound starts in the GameSpice Sim library, which is missing")
+		get_tree().quit(1 if GSNativeParity.required() else 0)
+		return
 	var cat := GSAudioCatalogue.new()
 	var m := _manager(cat, 16)
 	var bs := GSBoxSounds.new()

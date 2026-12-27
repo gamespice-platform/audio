@@ -6,7 +6,7 @@
 #   ln -s ../../gs-core/addons/gs_core addons/gs_core
 # Consumers copy both addons into their own project.
 /addons/gs_core
-# gs-sim's native library, optional: linked for examples/steps_native_parity (skips without it).
+# gs-sim's native library, optional: linked for the suites (they skip the sound sections without it).
 /addons/gs_sim
 
 # Exports

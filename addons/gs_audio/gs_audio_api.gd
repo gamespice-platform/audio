@@ -57,5 +57,8 @@ extends RefCounted
 # 38: bind_native_voice on GSAudioManager and the sinks.
 # 39: GSAudioManager.desk, play_at_desk, use_native, shed_far_per_frame, shed_near, far_shed;
 #     GSAudioSinkGodot.load_native_stream(). Runs natively from GameSpice Sim 196.
-const LEVEL := 39
+# 40: sounds, steps, slides, surf, shots, rooms and ambience run in GameSpice Sim only (208 or newer): without it they are
+#     silent and one error says so. Gone: native_enabled, use_native, native_available(), HOOKS, SURF_HOOKS, splash_pass(),
+#     advance(body, delta) of the steps and slides, out_of_reach(), GSAudioSurfRules.is_ramp_normal() and frame_hit().
+const LEVEL := 40
 const OLDEST := 1

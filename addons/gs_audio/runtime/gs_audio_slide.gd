@@ -39,25 +39,16 @@ const _NONE: Dictionary[String, Variant] = {}
 var _ground_query: PhysicsRayQueryParameters3D = null
 var _ground_query_body: int = 0
 
-## GameSpice Sim's native gate ([code]GSSimAudioSteps[/code]) settles out-of-reach, off, slow or non-sliding bodies natively,
-## to the bit (examples/steps_native_parity); the rest advance here. Used when the extension is loaded, [member native_enabled]
-## and [member use_native] are on and no subclass overrides one of [constant HOOKS]; otherwise (web, no library) the script runs.
+## GameSpice Sim's gate ([code]GSSimAudioSteps[/code]): it settles every body that is out of reach, off, slow or not
+## sliding, and hands back the rest. Without the library no slide plays.
 const NATIVE_CLASS := &"GSSimAudioSteps"
-## What the native gate decides itself: a subclass overriding one keeps the script. `_sound_for`, `_shape`, `surface_under`,
-## `_stop` and the signals run on both paths.
-const HOOKS: PackedStringArray = ["advance", "out_of_reach", "_worth_asking", "_advance", "_out_of_reach"]
+const _Native := preload("res://addons/gs_audio/core/gs_audio_native.gd")
 ## Overriding this one keeps the native gate; only the loops' level and pitch are asked of the script then.
 const CURVE_HOOKS: PackedStringArray = ["_shape"]
 ## Overriding one of these keeps the native gate; a running loop is then shaped and carried by the script every tick.
 const VOICE_HOOKS: PackedStringArray = ["_ride", "surface_under"]
-## Whether the native gate is used when present. On by default: the packed native passes hold the bodies' state
-## and make about four engine calls a body, measured about twice as fast as this script for footsteps and surf
-## (examples/steps_native_parity prints both).
-static var native_enabled: bool = true
-## This node's own switch beside [member native_enabled].
-var use_native: bool = true
-static var _native_known: int = -1
 var _native: Object = null
+var _native_asked: bool = false
 # The class whose own [constant VOICE_HOOKS] the native gate stands for, and the one surface its loops have (empty: the
 # ground is asked every tick). Set in _init: a script that is its own member's default value is never freed.
 var _voice_script: Script
@@ -72,8 +63,6 @@ var _native_args := PackedFloat64Array()
 # What `slide_step` shapes loops with ([method _native_curve]); empty while the script's [method _shape] is asked.
 var _native_shape := PackedFloat64Array()
 var _native_shapes: int = -1
-# Whether this node's script overrides a hook (-1: not asked yet); asked once, a script's methods do not change.
-var _hooked: int = -1
 
 ## Physics ticks [method _physics_process] keeps an answer of [method reach_squared] when the reach comes from the
 ## catalogue (a lookup per loop); 1 asks every tick. A change of [member reach], [member reach_margin], [member manager]
@@ -88,13 +77,6 @@ var _reach_defs: int = -1
 
 func _init() -> void:
 	_voice_script = GSAudioSlide
-
-
-## Whether gs-sim's native audio tick is loaded and enabled. A library older than `slide_step` runs the script.
-static func native_available() -> bool:
-	if _native_known < 0:
-		_native_known = 1 if ClassDB.class_exists(NATIVE_CLASS) and ClassDB.class_has_method(NATIVE_CLASS, &"slide_step") else 0
-	return native_enabled and _native_known == 1
 
 
 ## Starts following a body. [param sliding] returns whether it slides now.
@@ -147,41 +129,19 @@ func is_sliding(body: Node3D) -> bool:
 	return bool(_bodies.get(body, _NONE).get("on", false))
 
 
-# hot-script: hands the bodies to _native_pass; the loop below is its fallback
+# hot-script: hands the bodies to _native_pass
 func _physics_process(delta: float) -> void:
 	if _bodies.is_empty():
 		return
 	if manager == null:
 		manager = GSRegistry.get_node_service(GSAudioManager.SERVICE) as GSAudioManager
-	var since := GSFrameCost.now()
-	var reach_sq := _reach_kept()
-	var ear := manager.listener_position if manager != null else Vector3.ZERO
-	if use_native and native_available() and _native_ok():
-		_native_pass(delta, reach_sq, ear)
-		GSFrameCost.add(&"slide_sounds", since)
+	if not _native_asked:
+		_bind_native()
+	if _native == null:
 		return
-	_native_release()
-	for body: Variant in _bodies.keys():
-		if not is_instance_valid(body):
-			_drop_freed(body)
-			continue
-		var b := body as Node3D
-		if not b.is_inside_tree():
-			_bodies.erase(body)
-			continue
-		if reach_sq > 0.0 and b.global_position.distance_squared_to(ear) > reach_sq:
-			_out_of_reach(b)
-		else:
-			_advance(b, delta, false)
+	var since := GSFrameCost.now()
+	_native_pass(delta, _reach_kept(), manager.listener_position if manager != null else Vector3.ZERO)
 	GSFrameCost.add(&"slide_sounds", since)
-
-
-## Whether the native gate decides as this node would: no subclass overrides what it does itself.
-# hot-script: asks the script's own overrides once, then returns the kept answer
-func _native_ok() -> bool:
-	if _hooked < 0:
-		_hooked = 1 if GSNativeHooks.overridden(self, GSAudioSlide, HOOKS, "slide sounds") else 0
-	return _hooked == 0
 
 
 ## The speed a body not yet playing must reach to be asked, for the native gate; negative asks every body.
@@ -222,17 +182,15 @@ func _native_curve() -> void:
 ## (`handle`, `surface` and `opts` of each state), [member surface_metas], [member default_surface], [member ground_probe]
 ## and [member ground_mask] by name from here, so a rename needs gs-sim's too.
 func _bind_native() -> void:
-	_native = ClassDB.instantiate(NATIVE_CLASS)
-	if ClassDB.class_has_method(NATIVE_CLASS, &"slide_voices") \
-			and not GSNativeHooks.overridden(self, _voice_script, VOICE_HOOKS, "slide voices"):
+	_native_asked = true
+	_native = _Native.make(NATIVE_CLASS, &"slide_voices", 174)
+	if _native != null and not GSNativeHooks.overridden(self, _voice_script, VOICE_HOOKS, "slide voices"):
 		_native.call(&"slide_voices", self, GSAudioStock.surface_of, _voice_surface)
 
 
-## [method _physics_process] with the native gate: what it leaves (a freed or out-of-tree body, a loop to stop out of
+## The gate, then what it leaves (a freed or out-of-tree body, a loop to stop out of
 ## reach, a sliding body with its speed, level and pitch, one to stop) is handled here, in order.
 func _native_pass(delta: float, reach_sq: float, ear: Vector3) -> void:
-	if _native == null:
-		_bind_native()
 	if not _native_owns:
 		_native_load()
 	var keys := _native_keys
@@ -355,13 +313,6 @@ func reach_squared() -> float:
 	return (far + reach_margin) * (far + reach_margin)
 
 
-## A body out of earshot this frame: its loop stops, its position is kept so its speed is right when it
-## comes back. Public so a suite can step it with no physics running.
-func out_of_reach(body: Node3D) -> void:
-	_native_release()
-	_out_of_reach(body)
-
-
 func _out_of_reach(body: Node3D) -> void:
 	var st: Dictionary = _bodies.get(body, _NONE)
 	if st.is_empty():
@@ -369,33 +320,6 @@ func _out_of_reach(body: Node3D) -> void:
 	st["last"] = body.global_position
 	if bool(st.get("on", false)):
 		_stop(body)
-
-
-## One body, one physics frame. Public so a suite can step it with no physics running.
-func advance(body: Node3D, delta: float) -> void:
-	_native_release()
-	_advance(body, delta, false)
-
-
-## [method advance]; [param asked]: the body was already asked this tick and slides.
-func _advance(body: Node3D, delta: float, asked: bool) -> void:
-	var st: Dictionary = _bodies.get(body, _NONE)
-	if st.is_empty():
-		return
-	var pos := body.global_position
-	var last: Vector3 = st["last"]
-	st["last"] = pos
-	var speed := Vector2(pos.x - last.x, pos.z - last.z).length() / maxf(delta, 0.0001)
-	# A respawn or a correction is not a slide.
-	if speed > 60.0:
-		speed = 0.0
-	var on: bool = st.get("on", false)
-	var want: bool = asked or (enabled and _worth_asking(on, speed) and bool((st["sliding"] as Callable).call()))
-	if not want:
-		if on:
-			_stop(body)
-		return
-	_ride(body, st, pos, speed, false, 0.0, 0.0)
 
 
 ## A sliding body's loop this tick: started, moved to another surface's, or shaped and carried along. With
@@ -428,12 +352,6 @@ func _ride(body: Node3D, st: Dictionary[String, Variant], pos: Vector3, speed: f
 	if vol <= 0.0:
 		return
 	st["handle"] = manager.play_at(_sound_for(surface), pos, vol, shaped.y)
-
-
-## Whether to ask the body's `sliding` callable this tick; false reads as "not sliding". A subclass skips the question
-## when the answer cannot be heard (a body not yet playing, too slow to be audible).
-func _worth_asking(_playing: bool, _speed: float) -> bool:
-	return true
 
 
 var _slide_ids: Array[StringName] = []

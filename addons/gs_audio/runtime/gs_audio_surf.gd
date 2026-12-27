@@ -4,18 +4,20 @@ extends GSAudioSlide
 ## The glide of a body surfing a ramp: one quiet looping voice per surfer, louder and higher the
 ## faster it goes (curve and switches in [member rules]). Call [method keep_surfers] each frame. Never on a server.
 
-## [constant GSAudioSlide.HOOKS] and the surf question, which the native gate answers too.
-const SURF_HOOKS: PackedStringArray = ["advance", "out_of_reach", "_worth_asking", "_advance", "_out_of_reach", "_is_surfer"]
-
 ## The rules' half of the curve, beside [constant GSAudioSlide.CURVE_HOOKS].
 const RULES_CURVE_HOOKS: PackedStringArray = ["shape"]
 
+## Overriding this one asks the override about every body instead of the native probe.
+const ASK_HOOKS: PackedStringArray = ["_is_surfer"]
+
 var rules: GSAudioSurfRules = GSAudioSurfRules.new()
+var _stock_question: bool = false
 
 
 func _init() -> void:
 	_voice_script = GSAudioSurf
 	_voice_surface = &"surf"
+	_stock_question = not GSNativeHooks.overridden(self, GSAudioSurf, ASK_HOOKS, "surf question")
 
 
 ## Follows exactly these bodies, each surfing by [method GSAudioSurfRules.is_surfing].
@@ -29,17 +31,6 @@ func _is_surfer(b: Node3D) -> bool:
 
 ## A body not yet gliding and slower than the quiet speed would play nothing (volume 0), so its ray is saved; it is asked
 ## again the tick it passes that speed, and a gliding body is asked every tick.
-func _worth_asking(playing: bool, speed: float) -> bool:
-	return playing or speed >= rules.quiet_speed
-
-
-# hot-script: asks the script's own overrides once, then returns the kept answer
-func _native_ok() -> bool:
-	if _hooked < 0:
-		_hooked = 1 if GSNativeHooks.overridden(self, GSAudioSurf, SURF_HOOKS, "surf sounds") else 0
-	return _hooked == 0
-
-
 func _native_quiet() -> float:
 	return rules.quiet_speed
 
@@ -52,7 +43,7 @@ func _native_probe() -> Object:
 
 
 func _native_surfer(body: Node3D, sliding: Callable) -> bool:
-	return sliding.get_object() == self and sliding.get_method() == &"_is_surfer" \
+	return _stock_question and sliding.get_object() == self and sliding.get_method() == &"_is_surfer" \
 		and sliding.get_bound_arguments() == [body]
 
 

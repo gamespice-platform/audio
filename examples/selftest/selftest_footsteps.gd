@@ -28,7 +28,7 @@ func _test_footsteps() -> void:
 	# Walking at 4 m/s for 3 s on a map whose ground says nothing: grass.
 	for i in 180:
 		body.global_position += Vector3(4.0 / 60.0, 0, 0)
-		steps.advance(body, 1.0 / 60.0)
+		steps._physics_process(1.0 / 60.0)
 	var walked := heard.size()
 	_check(walked >= 5 and walked <= 9, "twelve metres at a walk is about six steps (%d)" % walked)
 	_check(sink.count_of(&"footstep_grass") + sink.count_of(&"footstep_grass_run") == walked, "each one a grass step, on the map's ground")
@@ -36,13 +36,13 @@ func _test_footsteps() -> void:
 	heard.clear()
 	for i in 180:
 		body.global_position += Vector3(1.0 / 60.0, 0, 0)
-		steps.advance(body, 1.0 / 60.0)
+		steps._physics_process(1.0 / 60.0)
 	_check(heard.is_empty(), "creeping at 1 m/s makes no sound at all")
 
 	heard.clear()
 	for i in 60:
 		body.global_position += Vector3(8.0 / 60.0, 0, 0)
-		steps.advance(body, 1.0 / 60.0)
+		steps._physics_process(1.0 / 60.0)
 	_check(
 		not heard.is_empty() and is_equal_approx(float(heard[0][1]), 1.0),
 		"a run is full loudness"
@@ -52,15 +52,15 @@ func _test_footsteps() -> void:
 	on_ground[0] = false
 	for i in 30:
 		body.global_position += Vector3(4.0 / 60.0, 0, 0)
-		steps.advance(body, 1.0 / 60.0)
+		steps._physics_process(1.0 / 60.0)
 	_check(heard.is_empty(), "nothing in the air")
 	on_ground[0] = true
-	steps.advance(body, 1.0 / 60.0)
+	steps._physics_process(1.0 / 60.0)
 	_check(heard.size() == 1 and is_equal_approx(float(heard[0][1]), 1.0), "and a landing is one full step")
 
 	heard.clear()
 	body.global_position += Vector3(50, 0, 0)
-	steps.advance(body, 1.0 / 60.0)
+	steps._physics_process(1.0 / 60.0)
 	_check(heard.is_empty(), "a teleport is not a walk")
 
 	_footsteps_hear_distance(steps, body, m, heard)
@@ -84,12 +84,12 @@ func _footsteps_hear_distance(steps: GSAudioFootsteps, body: Node3D, m: GSAudioM
 	steps.hear_distance = 36.0
 	for i in 120:
 		body.global_position += Vector3(4.0 / 60.0, 0, 0)
-		steps.advance(body, 1.0 / 60.0)
+		steps._physics_process(1.0 / 60.0)
 	_check(heard.is_empty() and asked[0] == 0, "past hear_distance a body is not stepped, nor its ground asked (%d steps, %d asks)" % [heard.size(), asked[0]])
 	m.listener_position = body.global_position + Vector3(10, 0, 0)
 	for i in 120:
 		body.global_position += Vector3(4.0 / 60.0, 0, 0)
-		steps.advance(body, 1.0 / 60.0)
+		steps._physics_process(1.0 / 60.0)
 	_check(heard.size() >= 3 and heard.size() <= 6, "and steps again once the listener is near (%d)" % heard.size())
 	m.listener_position = Vector3.ZERO
 	steps.hear_distance = 0.0
@@ -99,18 +99,18 @@ func _footsteps_water(steps: GSAudioFootsteps, body: Node3D, sink: GSAudioSinkNu
 	steps.track(body, {"grounded": func() -> bool: return true})
 	var at := body.global_position
 	steps.water.append(AABB(at + Vector3(20, -2, -5), Vector3(200, 2.5, 10)))
-	steps.splash_pass()
+	steps._physics_process(1.0 / 60.0)
 	_check(sink.count_of(&"splash") == 0 and not steps.in_water(at), "dry outside the water")
 	body.global_position = at + Vector3(25, 0, 0)
 	steps.manager.listener_position = body.global_position
-	steps.splash_pass()
-	steps.splash_pass()
+	steps._physics_process(1.0 / 60.0)
+	steps._physics_process(1.0 / 60.0)
 	_check(sink.count_of(&"splash") == 1, "going in splashes once (%d)" % sink.count_of(&"splash"))
 	heard.clear()
-	steps.advance(body, 1.0 / 60.0)
+	steps._physics_process(1.0 / 60.0)
 	for i in 120:
 		body.global_position += Vector3(4.0 / 60.0, 0, 0)
-		steps.advance(body, 1.0 / 60.0)
+		steps._physics_process(1.0 / 60.0)
 	_check(not heard.is_empty() and heard.all(func(h: Array) -> bool: return h[0] == &"water"), "a step in it is a water step (%d)" % heard.size())
 	_check(sink.count_of(&"footstep_water") + sink.count_of(&"footstep_water_run") == heard.size(), "and plays the wading sound")
 	steps.water.clear()
@@ -137,52 +137,52 @@ func _footsteps_gear(steps: GSAudioFootsteps, body: Node3D, m: GSAudioManager) -
 	m.listener_position = body.global_position
 	for id: StringName in m.catalogue.ids():
 		m.catalogue.find(id).cooldown_ms = 0
-	steps.advance(body, 1.0 / 60.0)
+	steps._physics_process(1.0 / 60.0)
 	var walk := sink.count_of(&"footstep_sand")
 	var run := sink.count_of(&"footstep_sand_run")
 	var gear := sink.count_of(&"gear_rifle")
 	for i in 90:
 		body.global_position += Vector3(2.5 / 60.0, 0, 0)
 		m.listener_position = body.global_position
-		steps.advance(body, 1.0 / 60.0)
+		steps._physics_process(1.0 / 60.0)
 	_check(sink.count_of(&"footstep_sand") > walk and sink.count_of(&"footstep_sand_run") == run, "a walk plays walk steps")
 	_check(sink.count_of(&"gear_rifle") > gear, "and the gear the body carries")
 	for i in 90:
 		body.global_position += Vector3(7.0 / 60.0, 0, 0)
 		m.listener_position = body.global_position
-		steps.advance(body, 1.0 / 60.0)
+		steps._physics_process(1.0 / 60.0)
 	_check(sink.count_of(&"footstep_sand_run") > run, "a run plays run steps")
 	on[0] = false
 	for i in 30:
-		steps.advance(body, 1.0 / 60.0)
+		steps._physics_process(1.0 / 60.0)
 	on[0] = true
-	steps.advance(body, 1.0 / 60.0)
+	steps._physics_process(1.0 / 60.0)
 	_check(sink.count_of(&"land_sand") == 1, "a landing plays the surface's landing")
 
 	gear = sink.count_of(&"gear_rifle")
 	m.listener_position = body.global_position + Vector3(steps.gear_distance + 5.0, 0, 0)
 	for i in 90:
 		body.global_position += Vector3(2.5 / 60.0, 0, 0)
-		steps.advance(body, 1.0 / 60.0)
+		steps._physics_process(1.0 / 60.0)
 	_check(sink.count_of(&"gear_rifle") == gear, "another body's gear is not heard far off")
 	steps.local_body = body
 	var own := sink.count_of(&"gear_rifle_own")
 	for i in 90:
 		body.global_position += Vector3(2.5 / 60.0, 0, 0)
-		steps.advance(body, 1.0 / 60.0)
+		steps._physics_process(1.0 / 60.0)
 	_check(sink.count_of(&"gear_rifle_own") > own, "the player's own gear is")
 	steps.set_gear(body, &"none")
 	own = sink.count_of(&"gear_rifle_own")
 	for i in 90:
 		body.global_position += Vector3(2.5 / 60.0, 0, 0)
-		steps.advance(body, 1.0 / 60.0)
+		steps._physics_process(1.0 / 60.0)
 	_check(sink.count_of(&"gear_rifle_own") == own, "none is silent")
 	steps.manager.stop_all()
 	steps.gear_of = func(_who: Node3D) -> StringName: return &"melee"
 	for i in 90:
 		body.global_position += Vector3(2.5 / 60.0, 0, 0)
 		m.listener_position = body.global_position
-		steps.advance(body, 1.0 / 60.0)
+		steps._physics_process(1.0 / 60.0)
 	_check(sink.count_of(&"gear_melee_own") > 0, "gear_of answers over the set class")
 	steps.gear_of = Callable()
 	steps.local_body = null

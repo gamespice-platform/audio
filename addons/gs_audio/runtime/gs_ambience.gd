@@ -8,6 +8,9 @@ extends Node
 const CHANNEL := "audio.ambience"
 const ID_PREFIX := "ambience/"
 const RETRY_SECONDS := 2.0
+## GameSpice Sim's frame of a layer: level, fades, voices and timers in one call. It asks [method _apply_mood] and
+## [method _tick_oneshots] when there is something for them to do. Without the library the layer is silent.
+const NATIVE_CLASS := &"GSSimAmbience"
 
 signal mood_changed(from_id: StringName, to_id: StringName)
 signal oneshot_played(mood_id: StringName, file: String, position: Vector3)
@@ -43,6 +46,7 @@ var _last_shot := {}
 var _registered := {}
 # When a mood whose beds all failed to start may try again, so a missing catalogue is not retried every frame.
 var _retry_at := 0.0
+var _native: Object = ClassDB.instantiate(NATIVE_CLASS)
 
 
 func _init() -> void:
@@ -185,25 +189,12 @@ func _process(delta: float) -> void:
 
 
 ## Steps the layer by [param delta] seconds.
+# native-twin: GSSimAmbience.mood_step
 func advance(delta: float) -> void:
 	if manager == null:
 		manager = GSRegistry.get_node_service(GSAudioManager.SERVICE) as GSAudioManager
-		if manager == null:
-			return
-	_clock += delta
-	_apply_mood()
-	var want := target_level()
-	_level = move_toward(_level, want, delta * 0.5) if want < _level else move_toward(_level, want, delta * 0.25)
-	_ease(delta)
-	if _current != &"" and want > 0.0 and _holders["hush"].is_empty() and _duck_scale() >= 0.35:
-		_tick_oneshots()
-
-
-func _duck_scale() -> float:
-	var scale := 1.0
-	for s: float in _holders["duck"].values():
-		scale = minf(scale, s)
-	return scale
+	if manager != null and _native != null:
+		_native.mood_step(self, delta) # perf-lint: allow dynamic_call the library has no script type
 
 
 func _apply_mood() -> void:
@@ -336,24 +327,6 @@ func _play_shot(m: GSAmbienceMood, index: int, shot: Dictionary) -> void:
 	_last_shot = {"mood": String(m.name), "index": index, "distance": snappedf(dist, 0.1), "at": snappedf(_clock, 0.1)}
 	oneshot_played.emit(m.name, files[0], pos)
 	GSLog.trace(CHANNEL, "ambience one-shot", _last_shot)
-
-
-func _ease(delta: float) -> void:
-	if _voices.is_empty() or manager == null:
-		return
-	var step := delta / maxf(config.crossfade_seconds, 0.05)
-	for h: int in _voices.keys():
-		var v: Dictionary = _voices[h]
-		var g := move_toward(float(v["gain"]), float(v["target"]), step)
-		v["gain"] = g
-		if g <= 0.0 and float(v["target"]) <= 0.0:
-			manager.stop(h)
-			_voices.erase(h)
-			continue
-		# Equal power, so a crossfade does not dip in the middle. The Ambience bus has its own slider.
-		var scale := sin(g * PI * 0.5) * float(v["volume"]) * _level * 2.0
-		if not manager.shape(h, maxf(scale, 0.0005)):
-			_voices.erase(h)
 
 
 func describe() -> Dictionary:

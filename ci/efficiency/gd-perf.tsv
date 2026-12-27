@@ -2,7 +2,6 @@
 # Baselines only shrink: scripts/<gate> --update lowers or drops entries and refuses to add.
 addons/gs_audio/runtime/gs_ambience.gd::<members>::untyped_array	2
 addons/gs_audio/runtime/gs_ambience.gd::_apply_mood::alloc	1
-addons/gs_audio/runtime/gs_ambience.gd::_ease::untyped_array	1
 addons/gs_audio/runtime/gs_ambience.gd::_play_shot::alloc	1
 addons/gs_audio/runtime/gs_ambience.gd::_play_shot::untyped_array	1
 addons/gs_audio/runtime/gs_ambience.gd::_start_mood::alloc	2
@@ -29,7 +28,6 @@ addons/gs_audio/runtime/gs_ambience_director.gd::mood_for_map::untyped_array	1
 addons/gs_audio/runtime/gs_ambience_director.gd::on_map::untyped_array	1
 addons/gs_audio/runtime/gs_ambience_director.gd::on_world_sounds::untyped_array	1
 addons/gs_audio/runtime/gs_audio_ambience.gd::<members>::untyped_array	1
-addons/gs_audio/runtime/gs_audio_ambience.gd::_ease::untyped_array	1
 addons/gs_audio/runtime/gs_audio_ambience.gd::_start::alloc	1
 addons/gs_audio/runtime/gs_audio_ambience.gd::_switch::alloc	1
 addons/gs_audio/runtime/gs_audio_ambience.gd::add_zone::alloc	1
@@ -47,8 +45,6 @@ addons/gs_audio/runtime/gs_audio_footsteps.gd::<members>::untyped_array	2
 addons/gs_audio/runtime/gs_audio_footsteps.gd::_ground_hit::alloc	2
 addons/gs_audio/runtime/gs_audio_footsteps.gd::_ground_hit::singleton_lookup	2
 addons/gs_audio/runtime/gs_audio_footsteps.gd::_ground_hit::untyped_array	1
-addons/gs_audio/runtime/gs_audio_footsteps.gd::_grounded::dynamic_call	1
-addons/gs_audio/runtime/gs_audio_footsteps.gd::_grounded::untyped_array	2
 addons/gs_audio/runtime/gs_audio_footsteps.gd::_native_load::alloc	1
 addons/gs_audio/runtime/gs_audio_footsteps.gd::_native_load::dynamic_call	2
 addons/gs_audio/runtime/gs_audio_footsteps.gd::_native_load::untyped_array	1
@@ -56,7 +52,6 @@ addons/gs_audio/runtime/gs_audio_footsteps.gd::_native_pass::dynamic_call	1
 addons/gs_audio/runtime/gs_audio_footsteps.gd::_native_pass::untyped_array	2
 addons/gs_audio/runtime/gs_audio_footsteps.gd::_native_release::alloc	1
 addons/gs_audio/runtime/gs_audio_footsteps.gd::_step::untyped_array	2
-addons/gs_audio/runtime/gs_audio_footsteps.gd::advance::untyped_array	1
 addons/gs_audio/runtime/gs_audio_footsteps.gd::describe::untyped_array	1
 addons/gs_audio/runtime/gs_audio_footsteps.gd::keep::alloc	1
 addons/gs_audio/runtime/gs_audio_footsteps.gd::keep::untyped_array	1
@@ -69,7 +64,6 @@ addons/gs_audio/runtime/gs_audio_footsteps.gd::track::untyped_array	1
 addons/gs_audio/runtime/gs_audio_manager.gd::<members>::untyped_array	5
 addons/gs_audio/runtime/gs_audio_manager.gd::_fade_out::dynamic_call	1
 addons/gs_audio/runtime/gs_audio_manager.gd::_fade_out::singleton_lookup	1
-addons/gs_audio/runtime/gs_audio_manager.gd::_roll::dynamic_call	2
 addons/gs_audio/runtime/gs_audio_manager.gd::describe::untyped_array	1
 addons/gs_audio/runtime/gs_audio_manager.gd::shape::alloc	1
 addons/gs_audio/runtime/gs_audio_manager.gd::shape::untyped_array	1
@@ -78,8 +72,6 @@ addons/gs_audio/runtime/gs_audio_manager.gd::voice::untyped_array	1
 addons/gs_audio/runtime/gs_audio_manager.gd::warm::alloc	2
 addons/gs_audio/runtime/gs_audio_manager.gd::warm::untyped_array	2
 addons/gs_audio/runtime/gs_audio_slide.gd::<members>::untyped_array	2
-addons/gs_audio/runtime/gs_audio_slide.gd::_advance::dynamic_call	1
-addons/gs_audio/runtime/gs_audio_slide.gd::_advance::untyped_array	1
 addons/gs_audio/runtime/gs_audio_slide.gd::_drop_freed::untyped_array	1
 addons/gs_audio/runtime/gs_audio_slide.gd::_native_load::alloc	1
 addons/gs_audio/runtime/gs_audio_slide.gd::_native_load::dynamic_call	1
@@ -124,17 +116,9 @@ addons/gs_audio/runtime/gs_box_sounds.gd::stock_defs::alloc	1
 addons/gs_audio/runtime/gs_box_sounds.gd::stock_id::alloc	1
 addons/gs_audio/runtime/gs_box_sounds.gd::stock_recipes::alloc	1
 addons/gs_audio/runtime/gs_box_sounds.gd::stock_recipes::untyped_array	1
-addons/gs_audio/runtime/gs_shot_player.gd::<members>::untyped_array	2
-addons/gs_audio/runtime/gs_shot_player.gd::_add::alloc	1
-addons/gs_audio/runtime/gs_shot_player.gd::_pick::string_build	1
-addons/gs_audio/runtime/gs_shot_player.gd::_play::untyped_array	1
-addons/gs_audio/runtime/gs_shot_player.gd::_take_tail_voice::alloc	1
-addons/gs_audio/runtime/gs_shot_player.gd::_take_tail_voice::untyped_array	1
+addons/gs_audio/runtime/gs_shot_player.gd::<members>::untyped_array	1
 addons/gs_audio/runtime/gs_shot_player.gd::describe::untyped_array	1
 addons/gs_audio/runtime/gs_shot_player.gd::fire::string_build	1
-addons/gs_audio/runtime/gs_shot_player.gd::plan::alloc	6
-addons/gs_audio/runtime/gs_shot_player.gd::plan::string_build	2
-addons/gs_audio/runtime/gs_shot_player.gd::plan::untyped_array	1
 addons/gs_audio/runtime/gs_voice_queue.gd::<members>::untyped_array	1
 addons/gs_audio/runtime/gs_voice_queue.gd::queued_ids::alloc	2
 addons/gs_audio/runtime/gs_voice_queue.gd::queued_ids::untyped_array	2

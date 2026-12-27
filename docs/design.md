@@ -78,35 +78,32 @@ On the web the bank is lazy (`GSAudioSynth.lazy`, on by default only there): `ba
 
 ### Extending the native passes
 
-With GameSpice Sim loaded, footsteps, slides and surf run in Rust. A game's subclass still takes effect:
+Footsteps, slides, surf, layered shots, the room's rays and the ambience run in GameSpice Sim. There is no script version: without the library they are silent, and one error per class says so. A game's subclass still takes effect:
 
-| Class | Runs on both paths | Overriding it selects the script |
-| --- | --- | --- |
-| `GSAudioFootsteps` | `stepped`, `surface_under`, `_step`, every property | `advance`, `_grounded`, `_ground_hit` |
-| `GSAudioSlide` | `slide_started`, `slide_stopped`, `surface_under`, `_sound_for`, `_sound_ids`, `_shape`, `_stop` | `advance`, `out_of_reach`, `_worth_asking`, `_advance`, `_out_of_reach` |
-| `GSAudioSurf` | the same | the same and `_is_surfer` |
-| `GSAudioSurfRules` | `shape`, every property and cvar | `is_surfing`, `is_ramp_normal`, `frame_hit` |
-| `GSAudioEnclosure` | `class_changed`, every property | `reverb_params`, `classify`, `tightness`, `advance` and the other `HOOKS`: the script then hears the library's rays through `feed` |
+| Class | A subclass may override |
+| --- | --- |
+| `GSAudioFootsteps` | `stepped`, `surface_under`, `_step`, `_land`, `_gear_step`, every property |
+| `GSAudioSlide` | `slide_started`, `slide_stopped`, `surface_under`, `_sound_for`, `_sound_ids`, `_shape`, `_stop` |
+| `GSAudioSurf` | the same and `_is_surfer` |
+| `GSAudioSurfRules` | `shape`, `is_surfing`, every property and cvar |
+| `GSAudioEnclosure` | `class_changed`, every property |
 
-Overriding a loop's curve (`_shape`, or `shape` of the rules) keeps the native pass: Rust then leaves the level and pitch out of its answer and the script asks the override. An older GameSpice Sim without `slide_step` runs slides and surf in script.
+Overriding a loop's curve (`_shape`, or `shape` of the rules) makes Rust leave the level and pitch out of its answer and the script asks the override.
 
 ### The sound desk (API level 39)
 
-With GameSpice Sim 196 or newer, a start runs in Rust from the id to the player: the def, the cooldown and caps, the cull, the roll, the gain and pitch, stealing, and the Godot sink's own start. `GSAudioManager.desk` is that object. It shares the manager's dictionaries, so a caller reading `describe()`, `_playing` or a handle sees no difference.
+A start runs in Rust from the id to the player: the def, the cooldown and caps, the cull, the roll, the gain and pitch, stealing, and the Godot sink's own start. `GSAudioManager.desk` is that object. It shares the manager's dictionaries, so a caller reading `describe()`, `_playing` or a handle sees no difference.
 
 | Overriding | Effect |
 | --- | --- |
 | `play_at` | the native passes (steps, shots, impacts) call your method for each sound instead of the desk |
-| `_start`, `_roll`, `_volume_db`, `_pitch`, `_release` | the manager starts every sound in script |
 | the Godot sink's `play`, `_stream_for`, `_pcm_for`, `_looped`, `_take`, `_configure`, `_kind_of`, or a sink of your own | the desk decides, your sink plays |
 
 - `GSAudioFootsteps` hands its whole pass to `steps_run`: picking and starting each due step, landing, gear and splash sound happens there. `GSShotPlayer` plans and plays a layered shot the same way.
 - `shed_far_per_frame` and `shed_near` let a game refuse distant sounds while it is behind; only the desk reads them, and `far_shed` counts what they refused.
-- Without the library (a plain web export) the script starts sounds as before.
+- Without the library no sound starts: `play` answers 0.
 
 With GameSpice Sim API level 174 a playing slide or surf loop is carried in Rust as well: the ground's surface, the level, the pitch and the player's position. The script starts a loop, stops it and swaps it when the surface changes. Overriding `_ride` or `surface_under` of the loop, `shape`, `move`, `_pitch` or `_volume_db` of the manager, or `shape`, `move` or `is_playing` of the Godot sink keeps every tick in script, and so does a sink whose `bind_native_voice` answers null. Footsteps get their surface with the step unless `surface_under` is overridden.
-
-The choice is logged once per script on the "native" channel. `use_native = false` on a node, or the class's `native_enabled = false`, selects the script by hand.
 
 ## Deliberately not here
 
