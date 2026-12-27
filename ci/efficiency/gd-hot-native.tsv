@@ -79,8 +79,6 @@ addons/gs_audio/runtime/gs_audio_footsteps.gd::advance::hot_gdscript	43
 addons/gs_audio/runtime/gs_audio_footsteps.gd::follows_exactly::hot_gdscript	6
 addons/gs_audio/runtime/gs_audio_footsteps.gd::in_water::hot_gdscript	4
 addons/gs_audio/runtime/gs_audio_footsteps.gd::is_tracking::hot_gdscript	1
-addons/gs_audio/runtime/gs_audio_footsteps.gd::native_sync::hot_gdscript	11
-addons/gs_audio/runtime/gs_audio_footsteps.gd::splash_pass::hot_gdscript	10
 addons/gs_audio/runtime/gs_audio_footsteps.gd::surface_under::hot_gdscript	6
 addons/gs_audio/runtime/gs_audio_footsteps.gd::track::hot_gdscript	7
 addons/gs_audio/runtime/gs_audio_footsteps.gd::tracked_count::hot_gdscript	1
@@ -233,7 +231,7 @@ addons/gs_audio/sink/gs_audio_sink_godot.gd::_wav_frames::hot_gdscript	8
 addons/gs_audio/sink/gs_audio_sink_godot.gd::close::hot_gdscript	1
 addons/gs_audio/sink/gs_audio_sink_godot.gd::is_playing::hot_gdscript	4
 addons/gs_audio/sink/gs_audio_sink_godot.gd::move::hot_gdscript	7
-addons/gs_audio/sink/gs_audio_sink_godot.gd::play::hot_gdscript	29
+addons/gs_audio/sink/gs_audio_sink_godot.gd::play::hot_gdscript	27
 addons/gs_audio/sink/gs_audio_sink_godot.gd::prewarm_players::hot_gdscript	14
 addons/gs_audio/sink/gs_audio_sink_godot.gd::shape::hot_gdscript	6
 addons/gs_audio/sink/gs_audio_sink_godot.gd::sink_name::hot_gdscript	1

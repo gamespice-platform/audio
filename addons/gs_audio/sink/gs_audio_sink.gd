@@ -118,3 +118,9 @@ static func device_present() -> bool:
 
 func sink_name() -> String:
 	return "none"
+
+
+## The engine player a native pass may shape and carry this voice through, with the decibels [method shape] adds for it
+## added to [param levels]; null when this sink does it itself.
+func bind_native_voice(_handle: int, _levels: Array[float]) -> AudioStreamPlayer3D:
+	return null

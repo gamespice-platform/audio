@@ -86,8 +86,11 @@ With GameSpice Sim loaded, footsteps, slides and surf run in Rust. A game's subc
 | `GSAudioSlide` | `slide_started`, `slide_stopped`, `surface_under`, `_sound_for`, `_sound_ids`, `_shape`, `_stop` | `advance`, `out_of_reach`, `_worth_asking`, `_advance`, `_out_of_reach` |
 | `GSAudioSurf` | the same | the same and `_is_surfer` |
 | `GSAudioSurfRules` | `shape`, every property and cvar | `is_surfing`, `is_ramp_normal`, `frame_hit` |
+| `GSAudioEnclosure` | `class_changed`, every property | `reverb_params`, `classify`, `tightness`, `advance` and the other `HOOKS`: the script then hears the library's rays through `feed` |
 
 Overriding a loop's curve (`_shape`, or `shape` of the rules) keeps the native pass: Rust then leaves the level and pitch out of its answer and the script asks the override. An older GameSpice Sim without `slide_step` runs slides and surf in script.
+
+With GameSpice Sim API level 174 a playing slide or surf loop is carried in Rust as well: the ground's surface, the level, the pitch and the player's position. The script starts a loop, stops it and swaps it when the surface changes. Overriding `_ride` or `surface_under` of the loop, `shape`, `move`, `_pitch` or `_volume_db` of the manager, or `shape`, `move` or `is_playing` of the Godot sink keeps every tick in script, and so does a sink whose `bind_native_voice` answers null. Footsteps get their surface with the step unless `surface_under` is overridden.
 
 The choice is logged once per script on the "native" channel. `use_native = false` on a node, or the class's `native_enabled = false`, selects the script by hand.
 

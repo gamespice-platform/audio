@@ -13,6 +13,11 @@ const RULES_CURVE_HOOKS: PackedStringArray = ["shape"]
 var rules: GSAudioSurfRules = GSAudioSurfRules.new()
 
 
+func _init() -> void:
+	_voice_script = GSAudioSurf
+	_voice_surface = &"surf"
+
+
 ## Follows exactly these bodies, each surfing by [method GSAudioSurfRules.is_surfing].
 func keep_surfers(bodies: Array) -> void:
 	keep(bodies, _is_surfer)

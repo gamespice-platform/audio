@@ -320,6 +320,20 @@ func voice(handle: int) -> Dictionary:
 	return sink.voice(handle)
 
 
+## Hands a voice to a native pass that then writes what [method shape] and [method move] would (GSSimAudioSteps, once a
+## started loop): its player, with the sink's trim in dB, its own gain in dB and its own pitch added to [param levels];
+## null when this manager, its sink or the player is not the stock one.
+func bind_native_voice(handle: int, levels: Array[float]) -> AudioStreamPlayer3D:
+	if not _playing.has(handle) \
+			or GSNativeHooks.overridden(self, GSAudioManager, ["shape", "move", "_pitch", "_volume_db"], "voices"):
+		return null
+	var player := sink.bind_native_voice(handle, levels)
+	var known := _voice_base.has(handle)
+	levels.append(float((_voice_base[handle] as Dictionary)["gain_db"]) if known else 0.0)
+	levels.append(float((_voice_base[handle] as Dictionary)["pitch"]) if known else 1.0)
+	return player
+
+
 ## A def's gain plus a caller's linear scale. Zero or below is silence, not log(0).
 static func _volume_db(gain_db: float, volume_scale: float) -> float:
 	return gain_db + (linear_to_db(volume_scale) if volume_scale > 0.0 else -80.0)

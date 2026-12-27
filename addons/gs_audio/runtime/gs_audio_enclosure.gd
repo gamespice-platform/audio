@@ -49,6 +49,10 @@ const NATIVE_CLASS := &"GSSimRoomRays"
 static var native_enabled: bool = true
 var _native: Object = null
 var _native_asked := false
+## Overriding one of these keeps the whole step in script, where [method feed] gets each ray (logged once).
+const HOOKS: PackedStringArray = ["feed", "advance", "reverb_params", "tight", "comb_delay_ms", "classify", "tightness",
+	"_to_outdoor", "_pick_class", "_apply_reverb"]
+# The native step works on this object's own properties, read and written by name: a rename needs gs-sim's too.
 ## Time [method step] has been given since it last worked; below 0 the next call works at once.
 var _banked := -1.0
 ## The room (size, openness) and the [method reverb_params] the effects were last written for.
@@ -168,25 +172,22 @@ func ensure_bus() -> GSResult:
 
 ## Casts [member rays_per_step] rays from [param at] and moves the smoothing on by [param delta], at most once per
 ## [member step_seconds].
-# native-twin: GSSimRoomRays.cast
+# native-twin: GSSimRoomRays.step
 func step(delta: float, at: Vector3, space: PhysicsDirectSpaceState3D) -> void:
 	if _banked >= 0.0 and _banked + delta < step_seconds:
 		_banked += delta
 		return
 	delta += maxf(_banked, 0.0)
 	_banked = 0.0
-	if not rules.enclosure or space == null:
-		_to_outdoor(delta)
-		return
-	if _dirs.size() != rules.rays:
+	var outside := not rules.enclosure or space == null
+	if not outside and _dirs.size() != rules.rays:
 		_dirs = fibonacci(rules.rays)
 		_cursor = 0
 	if native_enabled and _room_rays() != null:
-		# The answers come in the order of the rays from the cursor, which feed() moves on by one each, wrapping as here.
-		var far: PackedFloat64Array = _native.call(&"cast", space, at, _dirs, _cursor, rays_per_step, max_range, mask, exclude)  # perf-lint: allow dynamic_call the optional library has no script type
-		for distance in far:
-			feed(distance)
-		advance(delta)
+		_native.call(&"step", self, delta, space, at)  # perf-lint: allow dynamic_call the optional library has no script type
+		return
+	if outside:
+		_to_outdoor(delta)
 		return
 	_query.from = at
 	_query.collision_mask = mask
@@ -203,7 +204,7 @@ func step(delta: float, at: Vector3, space: PhysicsDirectSpaceState3D) -> void:
 func _room_rays() -> Object:
 	if not _native_asked:
 		_native_asked = true
-		if ClassDB.class_exists(NATIVE_CLASS):
+		if ClassDB.class_has_method(NATIVE_CLASS, &"step") and not GSNativeHooks.overridden(self, GSAudioEnclosure, HOOKS, "room"):
 			_native = ClassDB.instantiate(NATIVE_CLASS)
 	return _native
 

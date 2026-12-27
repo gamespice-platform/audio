@@ -12,6 +12,8 @@ const SEED := 20261113
 const DELTAS: Array[float] = [1.0 / 66.0, 1.0 / 33.0, 1.0 / 22.0, 1.0 / 60.0]
 const SPEEDS: Array[float] = [0.0, 0.8, 1.3, 2.0, 4.0, 7.0, 12.0, 20.0, 30.0]
 const HEIGHTS: Array[float] = [0.05, 0.05, 0.05, 0.3, 0.7, 1.0, 3.0, 6.0, -1.0]
+## Inside a 5 m cube with no opening.
+const CLOSED_ROOM := Vector3(400.0, 20.0, 0.0)
 
 
 ## The manager's variation, the same in both rigs.
@@ -83,6 +85,7 @@ func _advance() -> void:
 		if _probe_frame >= PROBE_FRAMES:
 			_report_probes()
 			_check_room()
+			_check_slide_voices()
 			_phase = 2
 			_finish()
 
@@ -96,7 +99,7 @@ class HeardRoom extends GSAudioEnclosure:
 		super(distance)
 
 
-## The enclosure's rays by the library against the script's, to the bit, from seeded places in the world.
+## A room with its own feed() stays in script with the library on, and hears every ray.
 func _check_room() -> void:
 	_section("the enclosure's room rays")
 	if not ClassDB.class_exists(GSAudioEnclosure.NATIVE_CLASS):
@@ -113,13 +116,132 @@ func _check_room() -> void:
 	var hits := 0
 	for distance in rooms[0].heard:
 		hits += int(distance >= 0.0)
-	_check(rooms[1]._native != null and rooms[0]._native == null, "one room cast natively, one in script")
+	_check(rooms[1]._native_asked and rooms[1]._native == null, "an overridden feed keeps the room in script")
 	_check(hits > 50 and rooms[0].heard.count(-1.0) > 50 and rooms[0].heard == rooms[1].heard,
 		"%d rays (%d hits) answer the same" % [rooms[0].heard.size(), hits])
 	_check(rooms[0].size == rooms[1].size and rooms[0].openness == rooms[1].openness, "and the same room is heard")
-	_check(rooms[1].heard.size() == 200 * rooms[1].rays_per_step, "an overridden feed gets every native ray")
+	_check(rooms[1].heard.size() == 200 * rooms[1].rays_per_step, "and the override gets every ray")
 	for room in rooms:
 		room.free()
+	_check_whole_room(space)
+
+
+## The stock room whole in the library: size, openness, class, signals and both effects each step, through every switch.
+func _check_whole_room(space: PhysicsDirectSpaceState3D) -> void:
+	if not ClassDB.class_has_method(GSAudioEnclosure.NATIVE_CLASS, &"step"):
+		_line("this library steps no whole room: skipped")
+		return
+	var rooms: Array[GSAudioEnclosure] = [GSAudioEnclosure.new(), GSAudioEnclosure.new()]
+	var logs: Array[Array] = [[], []]
+	for r in 2:
+		rooms[r]._reverb = AudioEffectReverb.new()
+		rooms[r]._comb = AudioEffectDelay.new()
+		rooms[r].class_changed.connect(func(from: StringName, to: StringName) -> void: logs[r].append([from, to]))
+	var same := 0
+	var held := 0
+	for i in 600:
+		var at := Vector3(_rng.randf_range(-50.0, 50.0), _rng.randf_range(0.2, 9.0), _rng.randf_range(-50.0, 50.0))
+		if i % 100 >= 50:
+			at = CLOSED_ROOM + Vector3(_rng.randf_range(-1.0, 1.0), 0.0, _rng.randf_range(-1.0, 1.0))
+		var fed := _rng.randf_range(0.5, 30.0)
+		for r in 2:
+			var room := rooms[r]
+			GSAudioEnclosure.native_enabled = r == 1
+			room.rules.enclosure = not (i >= 200 and i < 230)
+			room.rules.rays = 24 if i < 300 else 40
+			room.rules.reverb = 1.0 if i < 400 else 0.5
+			if i % 90 == 89:
+				room.feed(fed)
+			if i % 70 == 69:
+				room.advance(0.1)
+			room.step(DELTAS[i % DELTAS.size()] * 3.0, at, space)
+		same += int(_room_state(rooms[0]) == _room_state(rooms[1]))
+		held += int(rooms[1]._native != null)
+	GSAudioEnclosure.native_enabled = true
+	_check(held == 600 and rooms[0]._native == null, "the stock room is stepped whole by the library")
+	_check(same == 600, "%d of 600 steps leave the same room, reverb and comb" % same)
+	_check(logs[0].size() > 1 and logs[0] == logs[1], "%d class changes, the same in both" % logs[0].size())
+	for room in rooms:
+		room.free()
+
+
+func _room_state(room: GSAudioEnclosure) -> Array:
+	return [room.size, room.openness, room.tail_class, room._target_size, room._target_open, room._sum, room._hits,
+		room._misses, room._cursor, room._swept, room._written, room._written_params, room._reverb.room_size, room._reverb.damping, room._reverb.wet,
+		room._comb.tap1_delay_ms, room._comb.tap1_level_db]
+
+
+## The stock manager, counting how often a loop is handed to the library.
+class HandedVoices extends GSAudioManager:
+	var handed := 0
+
+	func bind_native_voice(handle: int, levels: Array[float]) -> AudioStreamPlayer3D:
+		handed += 1
+		return super(handle, levels)
+
+
+## Slide loops on real players: level, pitch and place of each, every tick, over changing ground.
+func _check_slide_voices() -> void:
+	_section("slide loops carried on their players")
+	if not ClassDB.class_has_method(GSAudioSlide.NATIVE_CLASS, &"slide_voices"):
+		_line("this library carries no voices: skipped")
+		return
+	var managers: Array[HandedVoices] = []
+	var slides: Array[GSAudioSlide] = []
+	for r in 2:
+		var cat := GSAudioCatalogue.new()
+		GSAudioStock.add_to(cat, false)
+		for id: StringName in cat.ids():
+			cat.find(id).cooldown_ms = 0
+		var m := HandedVoices.new()
+		m.catalogue = cat
+		m.voices = 32
+		m.apply_mixer_to_buses = false
+		m.register_as_service = false
+		m.sink = GSAudioSinkGodot.new(m, 32)
+		add_child(m)
+		m.setup()
+		m.roll_source = Rolls.new()
+		managers.append(m)
+		var slide := GSAudioSlide.new()
+		slide.manager = m
+		slide.use_native = r == 1
+		add_child(slide)
+		slide.set_physics_process(false)
+		slides.append(slide)
+	var movers: Array[Node3D] = []
+	for i in 6:
+		var b := Node3D.new()
+		add_child(b)
+		movers.append(b)
+	var played := 0
+	var same := 0
+	for t in 240:
+		for i in movers.size():
+			movers[i].global_position = Vector3(-12.0 + i * 4.0 + t * 0.02, 0.05, 20.0 + t * (0.08 + 0.02 * i))
+		for r in 2:
+			managers[r].listener_position = Vector3(0.0, 1.0, 25.0)
+			if t % 10 == 0:
+				slides[r].keep(movers, func(b: Node3D) -> bool: return (t / 60 + movers.find(b)) % 4 != 3)
+			slides[r]._physics_process(1.0 / 66.0)
+		var heard: Array[Array] = [[], []]
+		for r in 2:
+			for b in movers:
+				var st: Dictionary = slides[r]._bodies.get(b, {})
+				var busy: Dictionary = (managers[r].sink as GSAudioSinkGodot)._busy.get(int(st.get("handle", 0)), {})
+				var voice := busy.get("player") as AudioStreamPlayer3D
+				heard[r].append([] if voice == null else [voice.volume_db, voice.pitch_scale, voice.global_position, st["surface"]])
+		played += heard[0].filter(func(v: Array) -> bool: return not v.is_empty()).size()
+		same += int(heard[0] == heard[1])
+	_check(played > 600, "%d loop ticks were playing" % played)
+	_check(same == 240, "%d of 240 ticks sound the same" % same)
+	_check(managers[0].handed == 0 and managers[1].handed > 0 and managers[1].handed * 5 < played,
+		"%d hand-overs carry them" % managers[1].handed)
+	for r in 2:
+		slides[r].free()
+		managers[r].free()
+	for b in movers:
+		b.free()
 
 
 func _finish() -> void:
@@ -147,6 +269,13 @@ func _static(at: Vector3, size: Vector3, rot: Vector3, node_name: String) -> Sta
 func _build_world() -> void:
 	var floor_body := _static(Vector3(0, -0.5, 0), Vector3(60, 1, 60), Vector3.ZERO, "Ground")
 	floor_body.set_meta(&"surface", "wood")
+	for axis in 3:
+		for side: float in [-3.0, 3.0]:
+			var off := Vector3.ZERO
+			off[axis] = side
+			var size := Vector3.ONE * 7.0
+			size[axis] = 1.0
+			_static(CLOSED_ROOM + off, size, Vector3.ZERO, "Wall")
 	# x 30..40 is a gap.
 	_static(Vector3(52, 5, 0), Vector3(22, 0.5, 30), Vector3(0, 0, 50), "Ramp_Metal")
 	var slope := _static(Vector3(-48, 2, 0), Vector3(22, 0.5, 30), Vector3(0, 0, -25), "Slope")

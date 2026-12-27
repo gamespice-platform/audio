@@ -178,7 +178,6 @@ addons/gs_audio/sink/gs_audio_sink_godot.gd::_take::dynamic_call	1
 addons/gs_audio/sink/gs_audio_sink_godot.gd::_take::untyped_array	1
 addons/gs_audio/sink/gs_audio_sink_godot.gd::is_playing::dynamic_call	1
 addons/gs_audio/sink/gs_audio_sink_godot.gd::play::alloc	1
-addons/gs_audio/sink/gs_audio_sink_godot.gd::play::dynamic_call	1
 addons/gs_audio/sink/gs_audio_sink_godot.gd::play::string_build	1
 addons/gs_audio/sink/gs_audio_sink_godot.gd::play::untyped_array	1
 addons/gs_audio/sink/gs_audio_sink_godot.gd::shape::dynamic_call	2

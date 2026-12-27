@@ -507,6 +507,14 @@ func shape(handle: int, volume_db: float, pitch: float) -> void:
 	player.set(&"pitch_scale", clampf(pitch, 0.05, 4.0))
 
 
+func bind_native_voice(handle: int, levels: Array[float]) -> AudioStreamPlayer3D:
+	if not _busy.has(handle) \
+			or GSNativeHooks.overridden(self, GSAudioSinkGodot, ["shape", "move", "is_playing"], "sink voices"):
+		return null
+	levels.append(float((_busy[handle] as Dictionary).get("trim_db", 0.0)))
+	return (_busy[handle] as Dictionary)["player"] as AudioStreamPlayer3D
+
+
 ## Read from the player rather than remembered, so it reports what the engine is doing.
 func voice(handle: int) -> Dictionary:
 	if not _busy.has(handle):

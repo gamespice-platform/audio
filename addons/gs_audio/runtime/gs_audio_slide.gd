@@ -48,6 +48,8 @@ const NATIVE_CLASS := &"GSSimAudioSteps"
 const HOOKS: PackedStringArray = ["advance", "out_of_reach", "_worth_asking", "_advance", "_out_of_reach"]
 ## Overriding this one keeps the native gate; only the loops' level and pitch are asked of the script then.
 const CURVE_HOOKS: PackedStringArray = ["_shape"]
+## Overriding one of these keeps the native gate; a running loop is then shaped and carried by the script every tick.
+const VOICE_HOOKS: PackedStringArray = ["_ride", "surface_under"]
 ## Whether the native gate is used when present. On by default: the packed native passes hold the bodies' state
 ## and make about four engine calls a body, measured about twice as fast as this script for footsteps and surf
 ## (examples/steps_native_parity prints both).
@@ -56,6 +58,10 @@ static var native_enabled: bool = true
 var use_native: bool = true
 static var _native_known: int = -1
 var _native: Object = null
+# The class whose own [constant VOICE_HOOKS] the native gate stands for, and the one surface its loops have (empty: the
+# ground is asked every tick).
+var _voice_script: Script = GSAudioSlide
+var _voice_surface: StringName = &""
 # Whether the native gate holds every body's `last` instead of [member _bodies] (loaded once by
 # [method _native_load], kept until the tracked set changes: [method _native_release]). It follows `on` by its own
 # answers; [member _native_on] corrects it only where the script decided otherwise.
@@ -208,11 +214,21 @@ func _native_curve() -> void:
 		_native_shape[3] = volume
 
 
+## Makes the native gate, once a node, and leaves it the running loops: it then reads [member manager], [member _bodies]
+## (`handle`, `surface` and `opts` of each state), [member surface_metas], [member default_surface], [member ground_probe]
+## and [member ground_mask] by name from here, so a rename needs gs-sim's too.
+func _bind_native() -> void:
+	_native = ClassDB.instantiate(NATIVE_CLASS)
+	if ClassDB.class_has_method(NATIVE_CLASS, &"slide_voices") \
+			and not GSNativeHooks.overridden(self, _voice_script, VOICE_HOOKS, "slide voices"):
+		_native.call(&"slide_voices", self, GSAudioStock.surface_of, _voice_surface)
+
+
 ## [method _physics_process] with the native gate: what it leaves (a freed or out-of-tree body, a loop to stop out of
 ## reach, a sliding body with its speed, level and pitch, one to stop) is handled here, in order.
 func _native_pass(delta: float, reach_sq: float, ear: Vector3) -> void:
 	if _native == null:
-		_native = ClassDB.instantiate(NATIVE_CLASS)
+		_bind_native()
 	if not _native_owns:
 		_native_load()
 	var keys := _native_keys

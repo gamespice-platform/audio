@@ -106,6 +106,8 @@ const NATIVE_CLASS := &"GSSimAudioSteps"
 ## What the native tick does itself: a subclass overriding one keeps the script. `surface_under`, `_step` and
 ## [signal stepped] run on both paths.
 const HOOKS: PackedStringArray = ["advance", "_grounded", "_ground_hit", "splash_pass", "in_water"]
+## What names the ground under a step: a subclass overriding one is asked per step, else the native tick answers it.
+const GROUND_HOOKS: PackedStringArray = ["surface_under", "surface_of_collider"]
 ## Whether the native tick is used when present. On by default: the packed native passes hold the bodies' state
 ## and make about four engine calls a body, measured about twice as fast as this script for footsteps and surf
 ## (examples/steps_native_parity prints both).
@@ -124,6 +126,10 @@ var _native_keys: Array = []
 var _native_splash: bool = false
 # Whether this node's script overrides a hook (-1: not asked yet); asked once, a script's methods do not change.
 var _hooked: int = -1
+## Whether the native tick names the ground (the library can and no [constant GROUND_HOOKS] is overridden).
+var _native_names: bool = false
+## The surface that came with the step being played (a StringName); null asks [method surface_under].
+var _ground: Variant = null
 
 
 # hot-script: a cached class check
@@ -253,12 +259,22 @@ func _native_ok() -> bool:
 	return _hooked == 0
 
 
+## Makes the native tick, once a node, and has it name the ground: it then reads [member surface_metas],
+## [member default_surface], [member ground_probe] and [member ground_mask] by name from here.
+func _bind_native() -> void:
+	_native = ClassDB.instantiate(NATIVE_CLASS)
+	_native_splash = ClassDB.class_has_method(NATIVE_CLASS, &"splash_tick")
+	_native_names = ClassDB.class_has_method(NATIVE_CLASS, &"ground_names") \
+			and not GSNativeHooks.overridden(self, GSAudioFootsteps, GROUND_HOOKS, "footstep ground")
+	if _native_names:
+		_native.call(&"ground_names", self, GSAudioStock.surface_of)
+
+
 # hot-script: hands state to GSSimAudioSteps and plays only the step events it returns
 ## [method _physics_process] natively: the same advance over the bodies the native tick holds, the steps played here.
 func _native_pass(delta: float) -> void:
 	if _native == null:
-		_native = ClassDB.instantiate(NATIVE_CLASS)
-		_native_splash = ClassDB.class_has_method(NATIVE_CLASS, &"splash_tick")
+		_bind_native()
 	# An older library has no splash pass: the script's runs, over its own [member _wet].
 	if not water.is_empty() and not _native_splash:
 		splash_pass()
@@ -287,7 +303,7 @@ func _native_pass(delta: float) -> void:
 	var ear := manager.listener_position if manager != null else Vector3.ZERO
 	var steps: Array = _native.call(&"steps_tick", delta, _native_tun, ear, hear, surf,
 		_native_surf_args, ground_probe, ground_mask)
-	for i in range(0, steps.size(), 2):
+	for i in range(0, steps.size(), 3 if _native_names else 2):
 		var body: Variant = steps[i]
 		var loudness := float(steps[i + 1])
 		var landed := loudness == _NATIVE_LANDING
@@ -295,16 +311,16 @@ func _native_pass(delta: float) -> void:
 			# Freed or out of the tree: the native tick dropped it already.
 			_bodies.erase(body)
 			_gear.erase(body)
-			var at := _native_keys.find(body)
-			if at >= 0:
-				_native_keys.remove_at(at)
+			_native_keys.erase(body)
 			continue
 		var st: Dictionary = _bodies.get(body, _NONE)
 		if not st.is_empty() and is_instance_valid(body):
+			_ground = steps[i + 2] if _native_names else null
 			if landed:
 				_land(body, st)
 			else:
 				_step(body, st, loudness)
+			_ground = null
 
 
 ## Hands every body's state to the native tick (the `grounded` option is read here, once).
@@ -491,7 +507,7 @@ func _step(body: Node3D, st: Dictionary, loudness: float) -> void:
 		return
 	var surface: StringName = opts.get("surface", &"")
 	if surface == &"":
-		surface = surface_under(body)
+		surface = _ground if _ground != null else surface_under(body)
 	var landing := _landing
 	stepped.emit(body, surface, loudness)
 	if manager != null:
