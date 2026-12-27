@@ -33,7 +33,7 @@ var _plan: Array[Dictionary] = []
 var _probes: Array[Node3D] = []
 var _diffs: Dictionary = {}
 var _counts := {"step": 0, "slide": 0, "surf": 0, "play": 0, "surfing": 0, "flat": 0}
-var _usec := [[0, 0, 0], [0, 0, 0]]  # per rig: footsteps, slide, surf
+var _usec := [[[], [], []], [[], [], []]]  # per rig: footsteps, slide, surf, one time per tick
 var _probe_answers: Array = [[], []]
 var _was_wet := {}
 var _splashed: int = 0
@@ -464,9 +464,9 @@ func _step_world() -> void:
 		var t2 := Time.get_ticks_usec()
 		(rig["surf"] as GSAudioSurf)._physics_process(dt)
 		var t3 := Time.get_ticks_usec()
-		us[0] += t1 - t0
-		us[1] += t2 - t1
-		us[2] += t3 - t2
+		(us[0] as Array).append(t1 - t0)
+		(us[1] as Array).append(t2 - t1)
+		(us[2] as Array).append(t3 - t2)
 	_compare()
 
 
@@ -557,8 +557,8 @@ func _report_run() -> void:
 		_check(steps_b._native_splash and _splashed > 5, "and bodies splashed natively (%d went in)" % _splashed)
 	_check_own_curve()
 	for k in 3:
-		_line("   time  %s: script %.1f us/tick, native %.1f us/tick (%d bodies)" % [
-			["footsteps", "slide", "surf"][k], float(_usec[0][k]) / TICKS, float(_usec[1][k]) / TICKS, BODIES])
+		_line("   time  %s: script %s, native %s us/tick (%d bodies)" % [
+			["footsteps", "slide", "surf"][k], _spread(_usec[0][k]), _spread(_usec[1][k]), BODIES])
 	_section("is_surfing asked directly, %d bodies over %d frames of random rules" % [PROBES, PROBE_FRAMES])
 	for k in PROBES:
 		var p: Node3D = CharacterBody3D.new() if k % 2 == 0 else Node3D.new()
@@ -649,3 +649,14 @@ func _report_probes() -> void:
 			yes += 1
 	_check(a.size() == b.size() and first < 0, "every answer equal (%d asked, first difference %d)" % [a.size(), first])
 	_check(yes > 10 and yes < a.size() - 10, "and both answers occur (%d surfing of %d)" % [yes, a.size()])
+
+
+## The median, the mean and the worst tick with its place: one stall (a first load) moves the mean alone.
+func _spread(times: Array) -> String:
+	var sorted := times.duplicate()
+	sorted.sort()
+	var sum := 0
+	for t: int in times:
+		sum += t
+	var worst: int = sorted[-1]
+	return "p50 %d mean %.1f max %d at %d" % [sorted[times.size() / 2], float(sum) / times.size(), worst, times.find(worst)]
