@@ -108,6 +108,8 @@ const NATIVE_CLASS := &"GSSimAudioSteps"
 const HOOKS: PackedStringArray = ["advance", "_grounded", "_ground_hit", "splash_pass", "in_water"]
 ## What names the ground under a step: a subclass overriding one is asked per step, else the native tick answers it.
 const GROUND_HOOKS: PackedStringArray = ["surface_under", "surface_of_collider"]
+## What plays a due step: a subclass overriding one is handed each step, else the native tick plays them itself.
+const PLAY_HOOKS: PackedStringArray = ["_step", "_land", "_gear_step", "_native_splash_pass"]
 ## Whether the native tick is used when present. On by default: the packed native passes hold the bodies' state
 ## and make about four engine calls a body, measured about twice as fast as this script for footsteps and surf
 ## (examples/steps_native_parity prints both).
@@ -128,6 +130,8 @@ var _native_splash: bool = false
 var _hooked: int = -1
 ## Whether the native tick names the ground (the library can and no [constant GROUND_HOOKS] is overridden).
 var _native_names: bool = false
+## Whether the native tick plays what is due (the library can and no [constant PLAY_HOOKS] is overridden).
+var _native_plays: bool = false
 ## The surface that came with the step being played (a StringName); null asks [method surface_under].
 var _ground: Variant = null
 
@@ -263,9 +267,13 @@ func _native_ok() -> bool:
 ## [member default_surface], [member ground_probe] and [member ground_mask] by name from here.
 func _bind_native() -> void:
 	_native = ClassDB.instantiate(NATIVE_CLASS)
+	_native_tun.resize(7)
+	_native_tun[6] = 1.0
 	_native_splash = ClassDB.class_has_method(NATIVE_CLASS, &"splash_tick")
 	_native_names = ClassDB.class_has_method(NATIVE_CLASS, &"ground_names") \
 			and not GSNativeHooks.overridden(self, GSAudioFootsteps, GROUND_HOOKS, "footstep ground")
+	_native_plays = ClassDB.class_has_method(NATIVE_CLASS, &"steps_run") \
+			and not GSNativeHooks.overridden(self, GSAudioFootsteps, PLAY_HOOKS, "footstep sounds")
 	if _native_names:
 		_native.call(&"ground_names", self, GSAudioStock.surface_of)
 
@@ -282,16 +290,12 @@ func _native_pass(delta: float) -> void:
 		_native_load()
 		if _native_splash:
 			_native_load_wet()
-	if not water.is_empty() and _native_splash:
-		_native_splash_pass()
-	_native_tun.resize(7)
 	_native_tun[0] = quiet_speed
 	_native_tun[1] = run_speed
 	_native_tun[2] = stride_walk
 	_native_tun[3] = stride_run
 	_native_tun[4] = walk_loudness
 	_native_tun[5] = landing_air_time
-	_native_tun[6] = 1.0
 	var surf: Variant = null
 	if surf_rules != null and surf_rules.mute_steps:
 		surf = surf_rules.native_probe()
@@ -300,8 +304,12 @@ func _native_pass(delta: float) -> void:
 		else:
 			_native_surf_args = surf_rules.native_args(_native_surf_args)
 	var hear := hear_distance if manager != null else 0.0
-	var ear := manager.listener_position if manager != null else Vector3.ZERO
-	var steps: Array = _native.call(&"steps_tick", delta, _native_tun, ear, hear, surf,
+	if _native_plays:
+		_native_run(delta, hear, surf)
+		return
+	if not water.is_empty() and _native_splash:
+		_native_splash_pass()
+	var steps: Array = _native.call(&"steps_tick", delta, _native_tun, manager.listener_position if manager != null else Vector3.ZERO, hear, surf,
 		_native_surf_args, ground_probe, ground_mask)
 	for i in range(0, steps.size(), 3 if _native_names else 2):
 		var body: Variant = steps[i]
@@ -321,6 +329,13 @@ func _native_pass(delta: float) -> void:
 			else:
 				_step(body, st, loudness)
 			_ground = null
+
+
+# native-twin: GSSimAudioSteps.steps_run
+## The whole pass in GameSpice Sim: it picks and starts every due step, landing, gear and splash sound itself.
+func _native_run(delta: float, hear: float, surf: Variant) -> void:
+	var desk: Object = manager.play_at_desk if manager != null else null
+	_native.call(&"steps_run", self, desk, delta, _native_tun, hear, surf, _native_surf_args)  # perf-lint: allow dynamic_call the optional library has no script type
 
 
 ## Hands every body's state to the native tick (the `grounded` option is read here, once).
@@ -513,10 +528,23 @@ func _step(body: Node3D, st: Dictionary, loudness: float) -> void:
 	if manager != null:
 		var ids: Array[StringName] = _ids.get(surface, _NO_IDS)
 		if ids.is_empty():
-			ids = GSAudioStock.surface_ids(surface, manager.catalogue)
-			_ids[surface] = ids
+			ids = _load_ids(surface)
 		manager.play_at(ids[2 if landing else (1 if fast else 0)], pos, loudness)
 		_gear_step(body, opts, loudness)
+
+
+## [walk, run, landing] ids of a surface, worked out the first time it is stepped on.
+func _load_ids(surface: StringName) -> Array[StringName]:
+	var ids := GSAudioStock.surface_ids(surface, manager.catalogue)
+	_ids[surface] = ids
+	return ids
+
+
+## [others', own] gear ids of a class, worked out the first time it is heard.
+func _load_gear_ids(kind: StringName) -> Array[StringName]:
+	var ids := GSAudioStock.gear_ids(kind)
+	_gear_ids[kind] = ids
+	return ids
 
 
 # hot-script: once per step event, after a hard distance cull
@@ -537,8 +565,7 @@ func _gear_step(body: Node3D, opts: Dictionary, loudness: float) -> void: # perf
 		return
 	var ids: Array[StringName] = _gear_ids.get(kind, _NO_IDS)
 	if ids.is_empty():
-		ids = GSAudioStock.gear_ids(kind)
-		_gear_ids[kind] = ids
+		ids = _load_gear_ids(kind)
 	manager.play_at(ids[1 if own else 0], pos, loudness)
 
 

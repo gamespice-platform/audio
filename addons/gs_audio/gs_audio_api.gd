@@ -55,5 +55,7 @@ extends RefCounted
 # 36: GSShotDef.lift_db and GSAudioDef.ceiling_lift_db: a sound louder than the rest close to the listener.
 # 37: GSShotPlayer.min_lift_db.
 # 38: bind_native_voice on GSAudioManager and the sinks.
-const LEVEL := 38
+# 39: GSAudioManager.desk, play_at_desk, use_native, shed_far_per_frame, shed_near, far_shed;
+#     GSAudioSinkGodot.load_native_stream(). Runs natively from GameSpice Sim 196.
+const LEVEL := 39
 const OLDEST := 1

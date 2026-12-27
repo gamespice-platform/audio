@@ -178,9 +178,7 @@ addons/gs_audio/runtime/gs_shot_player.gd::advance::hot_gdscript	8
 addons/gs_audio/runtime/gs_shot_player.gd::fire::hot_gdscript	19
 addons/gs_audio/runtime/gs_shot_player.gd::has_shot::hot_gdscript	1
 addons/gs_audio/runtime/gs_shot_player.gd::plan::hot_gdscript	29
-addons/gs_audio/runtime/gs_shot_player.gd::queued::hot_gdscript	1
 addons/gs_audio/runtime/gs_shot_player.gd::seed_rolls::hot_gdscript	1
-addons/gs_audio/runtime/gs_shot_player.gd::tail_voices::hot_gdscript	1
 addons/gs_audio/runtime/gs_shot_player.gd::warm_pending::hot_gdscript	1
 addons/gs_audio/runtime/gs_shot_player.gd::warm_shot::hot_gdscript	11
 addons/gs_audio/runtime/gs_voice_queue.gd::_best::hot_gdscript	5

@@ -72,7 +72,10 @@ var listener_position: Vector3 = Vector3.ZERO
 ## reproducible. Without one it falls back to the engine's generator and says so.
 var roll_source: Object = null
 
-var sink: GSAudioSink = null
+var sink: GSAudioSink = null:
+	set(value):
+		sink = value
+		_attach_desk()
 
 var _playing: Dictionary = {}
 ## handle -> [code]{gain_db, pitch}[/code]: the def's gain and the pitch it rolled at the
@@ -84,6 +87,42 @@ var _music_handle := 0
 var _music_id: StringName = &""
 var _roll_index := 0
 var _ducked := false
+
+## Positional sounds past [member shed_near] metres started in one drawn frame before the rest are refused with
+## [code]shed[/code]; 0 keeps them all. For a game to set while it is behind. Read by GameSpice Sim's desk only.
+var shed_far_per_frame := 0
+var shed_near := 12.0
+## How many sounds that has refused.
+var far_shed := 0
+
+## GameSpice Sim's sound desk: [method _start] and the Godot sink's start path in one native call.
+const DESK_CLASS := &"GSSimAudioDesk"
+## What the desk does itself: a subclass overriding one keeps the script.
+const DESK_HOOKS: PackedStringArray = ["_start", "_roll", "_volume_db", "_pitch", "_release"]
+const _SINK_HOOKS: PackedStringArray = ["play", "_stream_for", "_pcm_for", "_looped", "_take", "_configure", "_kind_of"]
+## Whether the desk is used when the library has it.
+var use_native := true:
+	set(value):
+		use_native = value
+		_attach_desk()
+## The desk that starts this manager's sounds, or null when the script does. It shares the manager's dictionaries.
+var desk: Object = null
+## The same desk for another native pass; null when a subclass's own [method play_at] has to hear each sound.
+var play_at_desk: Object = null
+
+
+func _attach_desk() -> void:
+	desk = null
+	play_at_desk = null
+	if not use_native or sink == null or not ClassDB.class_exists(DESK_CLASS) \
+			or GSNativeHooks.overridden(self, GSAudioManager, DESK_HOOKS, "sound desk"):
+		return
+	var pool := sink is GSAudioSinkGodot \
+			and not GSNativeHooks.overridden(sink, GSAudioSinkGodot, _SINK_HOOKS, "sound pool")
+	desk = ClassDB.instantiate(DESK_CLASS)
+	desk.call(&"attach", self, sink, pool)
+	if not GSNativeHooks.overridden(self, GSAudioManager, ["play_at"], "play_at"):
+		play_at_desk = desk
 
 
 func setup() -> GSResult:
@@ -127,6 +166,8 @@ func _exit_tree() -> void:
 	if sink != null:
 		sink.stop_all()
 		sink.close()
+	if desk != null:
+		desk.call(&"drop_streams")
 	if register_as_service:
 		GSRegistry.unregister_instance(SERVICE, self)
 
@@ -170,6 +211,9 @@ func _start(
 	volume_scale: float,
 	pitch_scale: float = 1.0
 ) -> int:
+	if desk != null:
+		# perf-lint: allow dynamic_call the optional library has no script type
+		return int(desk.call(&"start", id, position, positioned, volume_scale, pitch_scale))
 	var def := catalogue.find(id) if catalogue != null else null
 	if def == null:
 		# A refusal, not a failure. A client playing a game whose content it has not fully

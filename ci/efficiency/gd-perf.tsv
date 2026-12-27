@@ -131,7 +131,6 @@ addons/gs_audio/runtime/gs_shot_player.gd::_play::untyped_array	1
 addons/gs_audio/runtime/gs_shot_player.gd::_take_tail_voice::alloc	1
 addons/gs_audio/runtime/gs_shot_player.gd::_take_tail_voice::untyped_array	1
 addons/gs_audio/runtime/gs_shot_player.gd::describe::untyped_array	1
-addons/gs_audio/runtime/gs_shot_player.gd::fire::alloc	1
 addons/gs_audio/runtime/gs_shot_player.gd::fire::string_build	1
 addons/gs_audio/runtime/gs_shot_player.gd::plan::alloc	6
 addons/gs_audio/runtime/gs_shot_player.gd::plan::string_build	2

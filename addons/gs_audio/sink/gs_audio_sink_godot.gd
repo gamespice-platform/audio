@@ -150,6 +150,21 @@ func _stream_for(request: Dictionary) -> AudioStream:
 	return stream
 
 
+## What GameSpice Sim's desk plays for a sound: its stream, the level a decoded copy is made up by, and whether that
+## answer is final (the desk then keeps it). Empty when nothing has the sound.
+func load_native_stream(id: String, path: String, looping: bool) -> Array:  # perf-lint: allow untyped_array one answer per sound, kept by the desk
+	var stream := _stream_for({"id": id, "path": path, "looping": looping})
+	if stream == null:
+		return []
+	var source := _resolved.get(path) as AudioStream
+	var copied := _PCM.is_copy(stream)
+	# A bank entry may yet be outranked by its file, and a short file by its decoded copy.
+	var settled := source != null and (looping or copied or source.get_length() > pcm_max_seconds or _PCM._skipped.has(path))
+	if looping:
+		stream = _looped(stream)
+	return [stream, _PCM.HEADROOM_DB if copied else 0.0, settled]
+
+
 ## The bank's stream under [param key]; a [member GSAudioSynth.lazy] entry the frames have not baked yet is baked now
 ## and kept in its place.
 func _banked(key: Variant) -> AudioStream:

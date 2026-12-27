@@ -23,6 +23,23 @@ var _clock := 0.0
 var _tail_ends: Array[float] = []
 
 
+const NATIVE_CLASS := &"GSSimShotPlayer"
+## A subclass with one of these runs the script.
+const HOOKS: PackedStringArray = ["plan", "advance", "_add", "_pick", "_play", "_take_tail_voice"]
+
+## gs-sim's player, bound by the first [method register]: it then has the queue, the clock, the last variants and the
+## tail voices. Null without the library.
+var _native: Object = null
+var _native_busy := false
+
+
+func _bind_native() -> void:
+	if _native == null and ClassDB.class_exists(NATIVE_CLASS) \
+			and not GSNativeHooks.overridden(self, GSShotPlayer, HOOKS, "layered shots"):
+		_native = ClassDB.instantiate(NATIVE_CLASS)
+		_native.call("bind", self, _rng)
+
+
 ## Seeds the jitter and variant choice, for a reproducible mix.
 func seed_rolls(value: int) -> void:
 	_rng.seed = value
@@ -50,6 +67,12 @@ func register(shot: GSShotDef) -> GSResult:
 	for d in shot.defs(tail_bus):
 		var _added := manager.catalogue.add(d)
 	_shots[shot.id] = shot
+	_bind_native()
+	if _native != null:
+		var counts := {}
+		for layer in shot.layer_names():
+			counts[layer] = shot.layer(layer).size()
+		_native.call("add_shot", shot.id, counts)
 	return GSResult.success(shot.id)
 
 
@@ -61,13 +84,13 @@ func has_shot(id: StringName) -> bool:
 ## `{layer, def_id, delay, volume, pitch}` per layer. Picks (and so remembers) the variants.
 func plan(id: StringName, at: Vector3, suppressed := false, volume_scale := 1.0) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
+	if _native != null:
+		return _native_plan(id, at, suppressed, volume_scale)
 	var shot: GSShotDef = _shots.get(id)
 	if shot == null:
 		return out
 	var metres := (manager.listener_position if manager != null else Vector3.ZERO).distance_to(at)
 	var w := rules.weights(metres)
-	var near_w := w.x
-	var far_w := w.y
 	var in_room := enclosure != null and rules.enclosure
 	var tail_w: Dictionary = enclosure.weights() if in_room else {&"outdoor": 1.0}
 	var tight := enclosure.tight() if in_room else 0.0
@@ -78,17 +101,17 @@ func plan(id: StringName, at: Vector3, suppressed := false, volume_scale := 1.0)
 	var delay := rules.delay_for(metres)
 	var near_layers: Array[Array] = []
 	if suppressed and not shot.suppressed_body.is_empty():
-		near_layers = [[GSShotDef.SUPPRESSED_BODY, near_w, body_pitch]]
+		near_layers = [[GSShotDef.SUPPRESSED_BODY, w.x, body_pitch]]
 		for cls: StringName in tail_w:
-			near_layers.append([StringName("tail_%s" % cls), near_w * 0.35 * float(tail_w[cls]) * tail_gain, 1.0])
+			near_layers.append([StringName("tail_%s" % cls), w.x * 0.35 * float(tail_w[cls]) * tail_gain, 1.0])
 	else:
-		near_layers = [[GSShotDef.ATTACK, near_w * near_w, 1.0], [GSShotDef.BODY, near_w, body_pitch]]
+		near_layers = [[GSShotDef.ATTACK, w.x * w.x, 1.0], [GSShotDef.BODY, w.x, body_pitch]]
 		for cls: StringName in tail_w:
-			near_layers.append([StringName("tail_%s" % cls), near_w * float(tail_w[cls]) * tail_gain, 1.0])
+			near_layers.append([StringName("tail_%s" % cls), w.x * float(tail_w[cls]) * tail_gain, 1.0])
 	for entry in near_layers:
 		_add(out, shot, entry[0], entry[1], delay, loud, entry[2])
 	var far_layer := GSShotDef.SUPPRESSED_FAR if suppressed and not shot.suppressed_far.is_empty() else GSShotDef.FAR
-	_add(out, shot, far_layer, far_w, delay, loud)
+	_add(out, shot, far_layer, w.y, delay, loud)
 	return out
 
 
@@ -98,13 +121,13 @@ func fire(id: StringName, at: Vector3, suppressed := false, volume_scale := 1.0)
 		return GSResult.fail(GSError.CODE_UNSUPPORTED, "layered shots are off", "snd_shot_layers 0")
 	if not _shots.has(id) or manager == null:
 		return GSResult.fail(GSError.CODE_INVALID, "unknown shot '%s'" % id)
-	var items := plan(id, at, suppressed, volume_scale)
-	var kept: Array[Dictionary] = []
-	for item in items:
-		if not String(item["layer"]).begins_with("tail_") or _take_tail_voice(item):
-			kept.append(item)
-	items = kept
-	for item in items:
+	if _native != null:
+		return GSResult.success(_native_fire(id, at, suppressed, volume_scale))
+	var started := 0
+	for item in plan(id, at, suppressed, volume_scale):
+		if String(item["layer"]).begins_with("tail_") and not _take_tail_voice(item):
+			continue
+		started += 1
 		item["at"] = at
 		if float(item["delay"]) <= 0.001:
 			_play(item)
@@ -112,12 +135,33 @@ func fire(id: StringName, at: Vector3, suppressed := false, volume_scale := 1.0)
 			item["due"] = _clock + float(item["delay"])
 			_queue.append(item)
 	_wake()
-	return GSResult.success(items.size())
+	return GSResult.success(started)
+
+
+# native-twin: GSSimShotPlayer.plan
+func _native_plan(id: StringName, at: Vector3, suppressed: bool, volume_scale: float) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []  # perf-lint: allow alloc the caller is given a list of its own, as the script's plan gives
+	out.assign(_native.call("plan", id, at, suppressed, volume_scale))  # perf-lint: allow dynamic_call the optional library has no script type
+	return out
+
+
+# native-twin: GSSimShotPlayer.fire
+func _native_fire(id: StringName, at: Vector3, suppressed: bool, volume_scale: float) -> int:
+	_wake()
+	return _native.call("fire", id, at, suppressed, volume_scale)  # perf-lint: allow dynamic_call the optional library has no script type
+
+
+# native-twin: GSSimShotPlayer.advance
+func _tick(delta: float) -> void:
+	if _native != null:
+		_native_busy = _native.call("advance", delta)  # perf-lint: allow dynamic_call the optional library has no script type
+	else:
+		_clock += delta
 
 
 ## Plays the layers whose delay is up.
 func advance(delta: float) -> void:
-	_clock += delta
+	_tick(delta)
 	var i := 0
 	while i < _queue.size():
 		if float(_queue[i]["due"]) <= _clock:
@@ -132,7 +176,7 @@ func _process(delta: float) -> void:
 	if not _warm_paths.is_empty():
 		_warm_slice()
 	# An extension may count on its own [method advance] every frame, so only the plain player sleeps.
-	if _queue.is_empty() and _warm_paths.is_empty() and _tails_over() and get_script() == GSShotPlayer:
+	if _queue.is_empty() and not _native_busy and _warm_paths.is_empty() and _tails_over() and get_script() == GSShotPlayer:
 		_asleep = true
 		set_process(false)
 
@@ -141,6 +185,7 @@ func _process(delta: float) -> void:
 var _asleep := false
 
 
+## Resumes the frame this player stopped for want of work.
 func _wake() -> void:
 	if _asleep:
 		_asleep = false
@@ -194,17 +239,23 @@ func warm_pending() -> int:
 	return _warm_paths.size()
 
 
+# native-twin: GSSimShotPlayer.tail_voices
 ## Tail voices still sounding at the player's clock, for tests and [method describe].
 func tail_voices() -> int:
+	if _native != null:
+		return _native.call("tail_voices")  # perf-lint: allow dynamic_call the optional library has no script type
 	return _tail_ends.filter(func(t: float) -> bool: return t > _clock).size()
 
 
+# native-twin: GSSimShotPlayer.queued
 func queued() -> int:
+	if _native != null:
+		return _native.call("queued")  # perf-lint: allow dynamic_call the optional library has no script type
 	return _queue.size()
 
 
 func describe() -> Dictionary:
-	return {"shots": _shots.size(), "queued": _queue.size(), "layers": rules.layers,
+	return {"shots": _shots.size(), "queued": queued(), "layers": rules.layers,
 			"tail": enclosure.tail_class if enclosure != null else &"outdoor"}
 
 
