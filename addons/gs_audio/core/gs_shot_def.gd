@@ -27,6 +27,9 @@ const TAIL_CLASSES: Array[StringName] = [&"small", &"medium", &"large", &"hall",
 
 ## Gain on every layer, in dB.
 @export_range(-24.0, 12.0, 0.1) var gain_db: float = 0.0
+## Decibels this gun stands over the others at every distance, on top of [member gain_db]: it moves the level ceiling
+## too ([member GSAudioDef.ceiling_lift_db]), which gain alone cannot pass near the listener. Not on suppressed layers.
+@export_range(0.0, 12.0, 0.1) var lift_db: float = 0.0
 ## Metres at full volume for the near layers and for the far set.
 @export_range(0.1, 200.0, 0.1, "or_greater") var near_unit_size: float = 10.0
 @export_range(0.1, 500.0, 0.1, "or_greater") var far_unit_size: float = 45.0
@@ -78,7 +81,9 @@ func defs(tail_bus: StringName = &"SFX", bus: StringName = &"SFX") -> Array[GSAu
 			d.path = paths[i]
 			d.kind = GSAudioDef.Kind.POSITIONAL_3D
 			d.bus = tail_bus if name.begins_with("tail_") else bus
-			d.gain_db = gain_db
+			var lift := 0.0 if name == SUPPRESSED_BODY or name == SUPPRESSED_FAR else lift_db
+			d.gain_db = gain_db + lift
+			d.ceiling_lift_db = lift
 			d.unit_size = far_unit_size if is_far else near_unit_size
 			d.max_distance = max_distance
 			d.max_concurrent = 0

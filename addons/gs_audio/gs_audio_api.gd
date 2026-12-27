@@ -52,5 +52,6 @@ extends RefCounted
 #     $surfaceprop words; gear rustle (GSAudioStock.GEAR_CLASSES, gear_defs); GSAudioFootsteps.attach, set_gear,
 #     default_gear, local_body, gear_distance.
 # 35: GSAudioFootsteps.gear_of answers a body's gear class when its step plays; GSAudioStock.gear_of_weapon(id).
-const LEVEL := 35
+# 36: GSShotDef.lift_db and GSAudioDef.ceiling_lift_db: a sound louder than the rest close to the listener.
+const LEVEL := 36
 const OLDEST := 1

@@ -81,6 +81,11 @@ enum Kind {
 ## Metres at which it is at full volume, and beyond which it falls off.
 @export_range(0.1, 1000.0, 0.1, "or_greater") var unit_size: float = 10.0
 
+## Decibels this sound may pass the engine's level ceiling by. A 3D player holds distance gain and volume together at
+## [code]max_db[/code] (3 dB), so near the listener every sound ends at one level whatever its [member gain_db]; one
+## that must be louder than the rest up close needs this as well.
+@export_range(0.0, 12.0, 0.1) var ceiling_lift_db: float = 0.0
+
 ## Metres past which it is not played at all.
 ##
 ## [b]A cull distance is not a volume curve.[/b] A sound at 400 metres attenuated to

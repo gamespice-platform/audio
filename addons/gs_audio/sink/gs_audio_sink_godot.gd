@@ -71,6 +71,9 @@ var pcm_max_seconds: float = 4.0
 ## What the decoded copies may hold together. Past it a stream keeps playing compressed.
 var pcm_budget_bytes: int = 64 * 1024 * 1024
 
+## A 3D player's level ceiling (the engine's default max_db); a request's ceiling_lift_db goes on top.
+const CEILING_DB := 3.0
+
 const _PCM := preload("gs_audio_pcm.gd")
 const _SynthLazy := preload("../core/gs_audio_synth_lazy.gd")
 
@@ -170,6 +173,8 @@ func _configure(player: Node, kind: int, request: Dictionary) -> void:
 			p3.global_position = request.get("position", Vector3.ZERO)
 			p3.unit_size = float(request.get("unit_size", 10.0))
 			p3.max_distance = float(request.get("max_distance", 0.0))
+			# Always set: the player is pooled and may last have played a louder sound.
+			p3.max_db = CEILING_DB + float(request.get("ceiling_lift_db", 0.0))
 		GSAudioDef.Kind.POSITIONAL_2D:
 			var p2 := player as AudioStreamPlayer2D
 			var pos: Vector3 = request.get("position", Vector3.ZERO)

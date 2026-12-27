@@ -13,7 +13,7 @@ extends "selftest/selftest_synth.gd"
 ## [/codeblock]
 
 const SECTIONS := 31
-const CHECKS := 443
+const CHECKS := 445
 
 func _ready() -> void:
 	GSLog.set_level(GSLog.Level.ERROR)

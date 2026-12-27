@@ -150,9 +150,38 @@ func _test_shot_playback(shot: GSShotDef, p: GSShotPlayer) -> void:
 	_check(r.set_cvar("snd_shot_far", "9000") and r.far_metres == 9000.0 and r.set_cvar("snd_shot_reverb", "5") and r.reverb == 5.0, "far distance and reverb have no upper bound")
 	_check(not r.set_cvar("snd_shot_rays", "2") and r.rays == 99, "a ray count under the minimum is refused, not clamped")
 	_check(not r.set_cvar("snd_shot_nope", "1"), "an unknown cvar is refused")
+	_test_shot_ceiling(p)
 	r.layers = false
 	p.rules = r
 	_check(not p.fire(shot.id, Vector3(5, 0, 0)).ok, "with layers off the player declines so the caller keeps its own sound")
+
+
+## A louder shot stands over the others beside the listener too, and the pooled player it used is back at the
+## ordinary ceiling for the next sound.
+func _test_shot_ceiling(p: GSShotPlayer) -> void:
+	var loud := GSAudioShotStock.shot(&"sniper").duplicate() as GSShotDef
+	loud.id = &"loud_probe"
+	loud.suppressed_body = loud.body
+	loud.lift_db = 4.0
+	_check(p.register(loud).ok and loud.defs().all(func(d: GSAudioDef) -> bool: return d.ceiling_lift_db == (0.0 if String(d.id).contains("suppressed") else 4.0) and d.gain_db == loud.gain_db + d.ceiling_lift_db), "a shot's lift raises the gain and ceiling of every layer but the suppressed ones")
+	var host := Node3D.new()
+	add_child(host)
+	var sink := GSAudioSinkGodot.new(host, 1)
+	var request := {"id": "shot", "path": loud.attack[0], "kind": GSAudioDef.Kind.POSITIONAL_3D, "position": Vector3.ZERO, "priority": 50, "ceiling_lift_db": 4.0}
+	var first := sink.play(request)
+	var lifted := _ceiling_of(host, first)
+	sink.stop(first)
+	request.erase("ceiling_lift_db")
+	var plain := _ceiling_of(host, sink.play(request))
+	sink.close()
+	_check(is_equal_approx(lifted, GSAudioSinkGodot.CEILING_DB + 4.0) and is_equal_approx(plain, GSAudioSinkGodot.CEILING_DB), "its player may pass the ceiling by that much and the next sound may not (%.1f then %.1f dB)" % [lifted, plain])
+
+
+func _ceiling_of(host: Node, handle: int) -> float:
+	for child in host.get_children():
+		if int(child.get_meta(&"gs_audio_handle", 0)) == handle:
+			return (child as AudioStreamPlayer3D).max_db
+	return NAN
 
 
 func _test_shot_tail_cap() -> void:

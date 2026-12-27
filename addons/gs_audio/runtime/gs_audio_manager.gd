@@ -217,6 +217,7 @@ func _start(
 		"kind": def.kind if positioned else GSAudioDef.Kind.FLAT,
 		"position": position,
 		"unit_size": def.unit_size,
+		"ceiling_lift_db": def.ceiling_lift_db,
 		"max_distance": def.max_distance,
 		"looping": def.looping,
 		"priority": def.priority,

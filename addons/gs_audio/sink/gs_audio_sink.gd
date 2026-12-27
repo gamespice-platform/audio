@@ -22,7 +22,7 @@ extends RefCounted
 ## a type, and because a sink written by somebody else should not have to extend anything
 ## but this.
 ##
-## [code]{id, path, bus, volume_db, pitch, kind, position, unit_size, max_distance,
+## [code]{id, path, bus, volume_db, pitch, kind, position, unit_size, ceiling_lift_db, max_distance,
 ## looping, priority}[/code]
 
 ## Starts a sound. Returns a handle, or 0 when nothing was started.
