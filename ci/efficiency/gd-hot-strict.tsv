@@ -27,7 +27,7 @@ addons/gs_audio/core/gs_audio_stock.gd::surface_of::unported_gdscript	8
 addons/gs_audio/core/gs_audio_stock.gd::warn_if_missing::unported_gdscript	4
 addons/gs_audio/core/gs_audio_surf_rules.gd::is_surfing::unported_gdscript	2
 addons/gs_audio/core/gs_audio_surf_rules.gd::native_args::unported_gdscript	6
-addons/gs_audio/core/gs_audio_surf_rules.gd::native_probe::unported_gdscript	5
+addons/gs_audio/core/gs_audio_surf_rules.gd::native_probe::unported_gdscript	3
 addons/gs_audio/core/gs_audio_synth.gd::_entry::unported_gdscript	5
 addons/gs_audio/core/gs_audio_synth.gd::_stock_file::unported_gdscript	6
 addons/gs_audio/core/gs_audio_synth.gd::_stock_or_voice::unported_gdscript	6
@@ -39,7 +39,7 @@ addons/gs_audio/core/gs_audio_synth_lazy.gd::enqueue::unported_gdscript	7
 addons/gs_audio/core/gs_shot_def.gd::def_id::unported_gdscript	1
 addons/gs_audio/core/gs_shot_def.gd::layer::unported_gdscript	12
 addons/gs_audio/core/gs_shot_def.gd::layer_names::unported_gdscript	6
-addons/gs_audio/runtime/gs_audio_enclosure.gd::_room_rays::unported_gdscript	4
+addons/gs_audio/runtime/gs_audio_enclosure.gd::_room_rays::unported_gdscript	3
 addons/gs_audio/runtime/gs_audio_footsteps.gd::_gear_step::unported_gdscript	16
 addons/gs_audio/runtime/gs_audio_footsteps.gd::_land::unported_gdscript	3
 addons/gs_audio/runtime/gs_audio_footsteps.gd::_native_load_wet::unported_gdscript	6

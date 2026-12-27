@@ -40,8 +40,9 @@ const _Lazy := preload("gs_audio_synth_lazy.gd")
 ## of RAM per id is a placeholder that changes how the game runs.
 const RATE := 22050
 
-## gs-sim's sample loop for [method _fill], when the library is installed.
+## GameSpice Sim's sample loop, the only one [method _fill] has.
 const NATIVE_CLASS := &"GSSimSynth"
+const _Native := preload("res://addons/gs_audio/core/gs_audio_native.gd")
 static var _native: Object
 
 ## The voices this ships, chosen to cover the catalogues that already exist in this family
@@ -148,56 +149,18 @@ static func _frames_for(seconds: float) -> int:
 
 ## Samples [code][start, end)[/code] of a bake of [param frames] frames into [param data], for the recipe row [param r]
 ## ([constant RECIPES]' layout). Returns the oscillator phase after them, which the next slice starts from: a bake in
-## slices ([member lazy]) is the one-shot bake to the bit.
+## slices ([member lazy]) is the one-shot bake to the bit. [param data] is refilled in place, as callers hold it; without
+## GameSpice Sim it stays silent.
+# native-twin: GSSimSynth.fill
 static func _fill(data: PackedByteArray, start: int, end: int, phase: float, frames: int, r: Array, salt: int) -> float:
-	if ClassDB.class_exists(NATIVE_CLASS):
-		return _fill_native(data, start, end, phase, frames, r, salt)
-	var from := maxf(1.0, float(r[0]))
-	var to := maxf(1.0, float(r[1]))
-	var ratio := to / from
-	var grit := clampf(float(r[4]), 0.0, 1.0)
-	var gain := clampf(float(r[3]), 0.0, 1.0)
-	var attack := maxf(1.0 / float(RATE), float(r[5]))
-	var from_i := int(from)
-	var to_i := int(to)
-
-	for index in range(start, end):
-		var t := float(index) / float(frames)
-		var seconds_in := float(index) / float(RATE)
-
-		var hz := from * pow(ratio, t)
-		phase += TAU * hz / float(RATE)
-
-		# Fast attack, then a decay that reaches zero at the end of the buffer. It has to
-		# reach zero exactly: an [AudioStreamWAV] that stops mid-cycle is a click, and a
-		# click on the end of every sound is the thing that makes placeholder audio
-		# unbearable rather than merely rough.
-		var rise := minf(1.0, seconds_in / attack)
-		var envelope := rise * pow(1.0 - t, 1.8)
-
-		var tone := sin(phase)
-		var hiss := GSRandomStream.unit_from(
-			GSRandomStream.mix4(index, salt, from_i, to_i)
-		) * 2.0 - 1.0
-		var sample := lerpf(tone, hiss, grit) * envelope * gain
-
-		var value := clampi(int(sample * 32767.0), -32768, 32767)
-		# Little-endian 16-bit, which is what FORMAT_16_BITS expects. Godot does not
-		# check, so the wrong byte order here is not an error — it is noise.
-		data[index * 2] = value & 0xFF
-		data[index * 2 + 1] = (value >> 8) & 0xFF
-	return phase
-
-
-## [method _fill] through [constant NATIVE_CLASS]; [param data] is refilled in place, as callers hold it.
-static func _fill_native(
-	data: PackedByteArray, start: int, end: int, phase: float, frames: int, r: Array, salt: int
-) -> float:
 	if _native == null:
-		_native = ClassDB.instantiate(NATIVE_CLASS)
-	var recipe := PackedFloat64Array(r)
+		_native = _Native.make(NATIVE_CLASS, &"fill", 174)
+	if _native == null:
+		return phase
 	# perf-lint: allow dynamic_call the class exists only with gs-sim installed
-	var out: Array = _native.call(&"fill", data, start, end, phase, frames, RATE, recipe, salt)
+	var out: Array = _native.call(&"fill", data, start, end, phase, frames, RATE, PackedFloat64Array(r), salt)
+	if out.is_empty():
+		return phase
 	data.clear()
 	data.append_array(out[0])
 	return out[1]
