@@ -321,12 +321,14 @@ func _test_surf() -> void:
 	var mid := float(sink.voice(h).get("pitch", 0.0))
 	for i in 60:
 		body.global_position += Vector3(26.0 / 60.0, 0, 0)
+		m.listener_position = body.global_position  # past 34 m from the ear the loop stops
 		glide._physics_process(1.0 / 60.0)
 	_check(float(sink.voice(h).get("pitch", 0.0)) > mid and sink.count_of(&"surf_glide") == 1, "going faster raises the same loop's pitch")
 
 	rules.on = false
 	glide._physics_process(1.0 / 60.0)
 	_check(not glide.is_sliding(body) and not m.is_playing(h), "leaving the ramp ends the glide")
+	m.listener_position = Vector3.ZERO
 	body.global_position = Vector3.ZERO
 	steps._physics_process(1.0 / 60.0)
 	for i in 60:
