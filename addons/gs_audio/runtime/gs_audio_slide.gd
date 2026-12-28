@@ -115,7 +115,7 @@ func keep(bodies: Array, sliding_of: Callable) -> void:
 func _follows(bodies: Array) -> bool:  # perf-lint: allow untyped_array keep() is handed an untyped Array of bodies
 	if not _native_asked:
 		_bind_native()
-	return _native != null and _native.call(&"follows", bodies, _bodies)
+	return _native != null and _native.follows(bodies, _bodies)
 
 
 ## A freed owner can't ride the typed [signal slide_stopped], so its loop stops and no signal fires.

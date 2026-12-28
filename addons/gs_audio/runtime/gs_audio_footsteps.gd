@@ -186,7 +186,7 @@ func keep(bodies: Array, opts: Dictionary = {}) -> void:
 func _follows(bodies: Array) -> bool:  # perf-lint: allow untyped_array keep() is handed an untyped Array of bodies
 	if not _native_asked:
 		_bind_native()
-	return _native != null and _native.call(&"follows", bodies, _bodies)
+	return _native != null and _native.follows(bodies, _bodies)
 
 
 # hot-script: called when a body leaves
