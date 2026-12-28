@@ -146,12 +146,13 @@ func _footsteps_gear(steps: GSAudioFootsteps, body: Node3D, m: GSAudioManager) -
 		m.listener_position = body.global_position
 		steps._physics_process(1.0 / 60.0)
 	_check(sink.count_of(&"footstep_sand") > walk and sink.count_of(&"footstep_sand_run") == run, "a walk plays walk steps")
-	_check(sink.count_of(&"gear_rifle") > gear, "and the gear the body carries")
+	_check(sink.count_of(&"gear_rifle") == gear, "and the gear the body carries stays quiet on a walk")
 	for i in 90:
 		body.global_position += Vector3(7.0 / 60.0, 0, 0)
 		m.listener_position = body.global_position
 		steps._physics_process(1.0 / 60.0)
 	_check(sink.count_of(&"footstep_sand_run") > run, "a run plays run steps")
+	_check(sink.count_of(&"gear_rifle") > gear, "and rattles the gear on some of them")
 	on[0] = false
 	for i in 30:
 		steps._physics_process(1.0 / 60.0)
@@ -162,25 +163,25 @@ func _footsteps_gear(steps: GSAudioFootsteps, body: Node3D, m: GSAudioManager) -
 	gear = sink.count_of(&"gear_rifle")
 	m.listener_position = body.global_position + Vector3(steps.gear_distance + 5.0, 0, 0)
 	for i in 90:
-		body.global_position += Vector3(2.5 / 60.0, 0, 0)
+		body.global_position -= Vector3(7.0 / 60.0, 0, 0)
 		steps._physics_process(1.0 / 60.0)
 	_check(sink.count_of(&"gear_rifle") == gear, "another body's gear is not heard far off")
 	steps.local_body = body
 	var own := sink.count_of(&"gear_rifle_own")
 	for i in 90:
-		body.global_position += Vector3(2.5 / 60.0, 0, 0)
+		body.global_position += Vector3(7.0 / 60.0, 0, 0)
 		steps._physics_process(1.0 / 60.0)
 	_check(sink.count_of(&"gear_rifle_own") > own, "the player's own gear is")
 	steps.set_gear(body, &"none")
 	own = sink.count_of(&"gear_rifle_own")
 	for i in 90:
-		body.global_position += Vector3(2.5 / 60.0, 0, 0)
+		body.global_position += Vector3(7.0 / 60.0, 0, 0)
 		steps._physics_process(1.0 / 60.0)
 	_check(sink.count_of(&"gear_rifle_own") == own, "none is silent")
 	steps.manager.stop_all()
 	steps.gear_of = func(_who: Node3D) -> StringName: return &"melee"
 	for i in 90:
-		body.global_position += Vector3(2.5 / 60.0, 0, 0)
+		body.global_position += Vector3(7.0 / 60.0, 0, 0)
 		m.listener_position = body.global_position
 		steps._physics_process(1.0 / 60.0)
 	_check(sink.count_of(&"gear_melee_own") > 0, "gear_of answers over the set class")
