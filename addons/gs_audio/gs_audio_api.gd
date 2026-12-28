@@ -60,6 +60,6 @@ extends RefCounted
 # 40: sounds, steps, slides, surf, shots, rooms and ambience run in GameSpice Sim only (208 or newer): without it they are
 #     silent and one error says so. Gone: native_enabled, use_native, native_available(), HOOKS, SURF_HOOKS, splash_pass(),
 #     advance(body, delta) of the steps and slides, out_of_reach(), GSAudioSurfRules.is_ramp_normal() and frame_hit().
-# 41: GSAudioFootsteps.snow_depth, footprints, clear_footprints(): snow underfoot sounds and prints (GameSpice Sim 309).
+# 41: GSAudioFootsteps.snow_depth, footprints, clear_footprints(): snow underfoot sounds and prints (GameSpice Sim 310).
 const LEVEL := 41
 const OLDEST := 1

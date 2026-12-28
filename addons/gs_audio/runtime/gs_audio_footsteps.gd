@@ -80,7 +80,7 @@ const _NO_IDS: Array[StringName] = []
 @export_range(0.0, 500.0, 0.5) var hear_distance: float = 0.0
 
 ## How much settled snow lies on the map (0..1), from the game's weather. A step in the open then sounds as snow
-## and leaves a boot print (GameSpice Sim 309). 0 lifts the prints.
+## and leaves a boot print (GameSpice Sim 310). 0 lifts the prints.
 var snow_depth: float = 0.0:
 	set(value):
 		snow_depth = value
