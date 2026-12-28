@@ -79,6 +79,16 @@ const _NO_IDS: Array[StringName] = []
 ## step's `max_distance` in a game whose steps are only ever heard, never read by rules.
 @export_range(0.0, 500.0, 0.5) var hear_distance: float = 0.0
 
+## How much settled snow lies on the map (0..1), from the game's weather. A step in the open then sounds as snow
+## and leaves a boot print (GameSpice Sim 309). 0 lifts the prints.
+var snow_depth: float = 0.0:
+	set(value):
+		snow_depth = value
+		if value <= 0.0:
+			clear_footprints()
+## Whether a step in snow leaves a print.
+var footprints: bool = true
+
 ## Physics layers the ground ray sees.
 @export_flags_3d_physics var ground_mask: int = 0xFFFFFFFF
 
@@ -140,6 +150,14 @@ static func attach(
 	parent.add_child(steps)
 	steps.track(own_body)
 	return steps
+
+
+# hot-script: rules called when the weather clears or the map goes
+## Removes every boot print.
+func clear_footprints() -> void:
+	var prints := get_node_or_null(^"Footprints")
+	if prints != null:
+		prints.free()
 
 
 # hot-script: called on a weapon switch
