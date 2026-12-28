@@ -91,10 +91,10 @@ const BEDS: Array[StringName] = [
 	&"amb_eerie", &"amb_industrial", &"amb_cave", &"amb_rain",
 ]
 
-# The files are level-matched; these keep a soft floor softer and a ringing one from cutting through.
+# The files are level-matched and sit 5 dB under the mix (owner: steps were too loud); these keep a soft floor softer and a ringing one from cutting through.
 const _FOOTSTEP_GAIN := {
-	&"concrete": -2.0, &"wood": -2.0, &"metal": -3.0, &"grate": -2.0, &"dirt": -2.0, &"gravel": -2.0,
-	&"sand": -3.0, &"grass": -3.0, &"mud": -2.0, &"snow": -2.0, &"carpet": -4.0, &"tile": -2.0,
+	&"concrete": -7.0, &"wood": -7.0, &"metal": -8.0, &"grate": -7.0, &"dirt": -7.0, &"gravel": -7.0,
+	&"sand": -8.0, &"grass": -8.0, &"mud": -7.0, &"snow": -7.0, &"carpet": -9.0, &"tile": -7.0,
 }
 
 
@@ -267,11 +267,11 @@ static func footstep_defs() -> Array[GSAudioDef]:
 			# one. Heard across a room and a little more: steps are information in a hiding game.
 			var d := _varied(StringName(FOOTSTEP_PREFIX + String(s) + suffix),
 				dir.path_join("footstep_%s%s" % [s, suffix]), 6, gain, 22 if run else 20, 8, &"footstep")
-			d.pitch_min = 0.94
-			d.pitch_max = 1.06
+			d.pitch_min = 0.92 # two feet, never the same strike twice
+			d.pitch_max = 1.08
 			out.append(d)
 		var land := _varied(StringName("land_%s" % s), directory().path_join("landing").path_join("land_%s" % s),
-			3, -4.0, 30, 4, &"landing")
+			3, -7.0, 30, 4, &"landing")
 		land.pitch_min = 0.95
 		land.pitch_max = 1.05
 		out.append(land)
