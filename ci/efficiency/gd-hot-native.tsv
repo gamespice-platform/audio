@@ -68,7 +68,6 @@ addons/gs_audio/runtime/gs_audio_enclosure.gd::weights::hot_gdscript	1
 addons/gs_audio/runtime/gs_audio_footsteps.gd::_ground_hit::hot_gdscript	15
 addons/gs_audio/runtime/gs_audio_footsteps.gd::_native_load::hot_gdscript	18
 addons/gs_audio/runtime/gs_audio_footsteps.gd::_native_release::hot_gdscript	5
-addons/gs_audio/runtime/gs_audio_footsteps.gd::follows_exactly::hot_gdscript	6
 addons/gs_audio/runtime/gs_audio_footsteps.gd::in_water::hot_gdscript	4
 addons/gs_audio/runtime/gs_audio_footsteps.gd::is_tracking::hot_gdscript	1
 addons/gs_audio/runtime/gs_audio_footsteps.gd::surface_under::hot_gdscript	6

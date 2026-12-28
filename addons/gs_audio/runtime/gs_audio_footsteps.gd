@@ -165,7 +165,7 @@ func track(body: Node3D, opts: Dictionary = {}) -> void:
 ## Tracks exactly these bodies: starts the new ones and drops the rest. For a game that
 ## holds its players in a dictionary and calls this once a frame with its values.
 func keep(bodies: Array, opts: Dictionary = {}) -> void:
-	if follows_exactly(bodies, _bodies):
+	if _follows(bodies):
 		return
 	var seen := {}
 	for b: Variant in bodies:
@@ -181,15 +181,12 @@ func keep(bodies: Array, opts: Dictionary = {}) -> void:
 			_gear.erase(b)
 
 
-## Whether [param bodies] are exactly the keys of [param followed] (a keep() call's usual frame), so keep() has nothing to
-## add or drop and builds no seen-set or key list. Equal sizes and every body followed is the same set when no body repeats.
-static func follows_exactly(bodies: Array, followed: Dictionary) -> bool: # perf-lint: allow untyped_array keep() is handed an untyped Array of bodies and keys its Dictionary by them
-	if bodies.size() != followed.size():
-		return false
-	for b: Variant in bodies:
-		if not (b is Node3D and is_instance_valid(b) and followed.has(b)):
-			return false
-	return true
+# native-twin: GSSimAudioSteps.follows
+## Whether [param bodies] are exactly the bodies followed now (a [method keep] call's usual frame).
+func _follows(bodies: Array) -> bool:  # perf-lint: allow untyped_array keep() is handed an untyped Array of bodies
+	if not _native_asked:
+		_bind_native()
+	return _native != null and _native.call(&"follows", bodies, _bodies)
 
 
 # hot-script: called when a body leaves

@@ -93,7 +93,7 @@ func track(body: Node3D, sliding: Callable, opts: Dictionary = {}) -> void:
 
 ## Follows exactly these bodies (dropping the rest), once a frame, like [method GSAudioFootsteps.keep].
 func keep(bodies: Array, sliding_of: Callable) -> void:
-	if GSAudioFootsteps.follows_exactly(bodies, _bodies):
+	if _follows(bodies):
 		return
 	var seen := {}
 	for b: Variant in bodies:
@@ -108,6 +108,14 @@ func keep(bodies: Array, sliding_of: Callable) -> void:
 			untrack(b)
 		else:
 			_drop_freed(b)
+
+
+# native-twin: GSSimAudioSteps.follows
+## Whether [param bodies] are exactly the bodies followed now (a [method keep] call's usual frame).
+func _follows(bodies: Array) -> bool:  # perf-lint: allow untyped_array keep() is handed an untyped Array of bodies
+	if not _native_asked:
+		_bind_native()
+	return _native != null and _native.call(&"follows", bodies, _bodies)
 
 
 ## A freed owner can't ride the typed [signal slide_stopped], so its loop stops and no signal fires.
