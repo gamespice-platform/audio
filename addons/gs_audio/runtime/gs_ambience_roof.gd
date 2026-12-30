@@ -20,31 +20,22 @@ var leave_misses := 4
 
 var roofed := false
 
+const _Native := preload("res://addons/gs_audio/core/gs_audio_native.gd")
+
+static var _ear: Object = _Native.make(&"GSSimAudioEar", &"roof_step", 401)
+
 var _query := PhysicsRayQueryParameters3D.new()
 var _clock := 0.0
 var _run := 0
 
 
 ## Steps by [param delta]; casts when the interval is up. True when [member roofed] changed.
+# native-twin: GSSimAudioEar.roof_step
 func step(delta: float, at: Vector3, space: PhysicsDirectSpaceState3D) -> bool:
-	_clock += delta
-	if _clock < interval:
-		return false
-	_clock = 0.0
-	_query.from = at
-	_query.to = at + Vector3.UP * height
-	_query.collision_mask = mask
-	return feed(space != null and not space.intersect_ray(_query).is_empty())
+	return _ear != null and _ear.roof_step(self, delta, at, space)
 
 
 ## One ray's answer ([param hit]: something overhead). True when [member roofed] changed.
+# native-twin: GSSimAudioEar.roof_feed
 func feed(hit: bool) -> bool:
-	if hit == roofed:
-		_run = 0
-		return false
-	_run += 1
-	if _run < (enter_hits if hit else leave_misses):
-		return false
-	_run = 0
-	roofed = hit
-	return true
+	return _ear != null and _ear.roof_feed(self, hit)

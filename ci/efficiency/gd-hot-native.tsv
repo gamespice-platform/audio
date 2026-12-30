@@ -33,13 +33,10 @@ addons/gs_audio/runtime/gs_ambience_director.gd::_read_doc::hot_gdscript	22
 addons/gs_audio/runtime/gs_ambience_director.gd::_read_user::hot_gdscript	3
 addons/gs_audio/runtime/gs_ambience_director.gd::_with_extra::hot_gdscript	10
 addons/gs_audio/runtime/gs_ambience_director.gd::add_set_dir::hot_gdscript	1
-addons/gs_audio/runtime/gs_ambience_director.gd::follow_roof::hot_gdscript	10
 addons/gs_audio/runtime/gs_ambience_director.gd::follow_settings::hot_gdscript	13
 addons/gs_audio/runtime/gs_ambience_director.gd::has_moods::hot_gdscript	1
 addons/gs_audio/runtime/gs_ambience_director.gd::indoor_mood_for_map::hot_gdscript	4
 addons/gs_audio/runtime/gs_ambience_director.gd::mood_for_map::hot_gdscript	12
-addons/gs_audio/runtime/gs_ambience_roof.gd::feed::hot_gdscript	9
-addons/gs_audio/runtime/gs_ambience_roof.gd::step::hot_gdscript	8
 addons/gs_audio/runtime/gs_audio_ambience.gd::_choose::hot_gdscript	11
 addons/gs_audio/runtime/gs_audio_ambience.gd::_gain::hot_gdscript	1
 addons/gs_audio/runtime/gs_audio_ambience.gd::_handle_of::hot_gdscript	4

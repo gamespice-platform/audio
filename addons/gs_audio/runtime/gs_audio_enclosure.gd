@@ -168,18 +168,10 @@ func ensure_bus() -> GSResult:
 
 ## Casts [member rays_per_step] rays from [param at] and moves the smoothing on by [param delta], at most once per
 ## [member step_seconds].
-# native-twin: GSSimRoomRays.step
+# native-twin: GSSimRoomRays.probe
 func step(delta: float, at: Vector3, space: PhysicsDirectSpaceState3D) -> void:
-	if _banked >= 0.0 and _banked + delta < step_seconds:
-		_banked += delta
-		return
-	delta += maxf(_banked, 0.0)
-	_banked = 0.0
-	if rules.enclosure and space != null and _dirs.size() != rules.rays:
-		_dirs = fibonacci(rules.rays)
-		_cursor = 0
 	if _room_rays() != null:
-		_native.call(&"step", self, delta, space, at)  # perf-lint: allow dynamic_call the library has no script type
+		_native.call(&"probe", self, delta, space, at)  # perf-lint: allow dynamic_call the library has no script type
 
 
 ## The native rays, made on the first ask; null without the library.
@@ -193,7 +185,7 @@ func _room_rays() -> Object:
 ## Makes the native rays, once an enclosure.
 func _bind_native() -> void:
 	_native_asked = true
-	_native = _Native.make(NATIVE_CLASS, &"step", 174)
+	_native = _Native.make(NATIVE_CLASS, &"probe", 401)
 
 
 ## One ray's answer: the hit distance in metres, or negative for a miss. A sweep ends after [member GSShotRules.rays] rays.
