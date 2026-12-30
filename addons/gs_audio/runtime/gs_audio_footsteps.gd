@@ -70,8 +70,6 @@ var _ids: Dictionary[StringName, Array] = {} # values are Array[StringName]
 var _gear_ids: Dictionary[StringName, Array] = {}
 # True while the step being played is a landing.
 var _landing: bool = false
-## What the native tick reports instead of a loudness for a landing.
-const _NATIVE_LANDING := -2.0
 const _NO_IDS: Array[StringName] = []
 
 ## Metres from the manager's listener past which a body is not stepped at all: no ground
@@ -101,7 +99,11 @@ var _wet: Dictionary[Variant, bool] = {}
 
 # body -> {last: Vector3, travelled: float, air: float, grounded: bool, surface: StringName, opts}
 ## When set, a body on a surf ramp makes no steps or landings ([GSAudioSurf] plays its glide).
-var surf_rules: GSAudioSurfRules = null
+var surf_rules: GSAudioSurfRules = null:
+	set(value):
+		surf_rules = value
+		if _native != null:
+			_bind_surf()
 
 var _bodies: Dictionary = {}
 ## The read-only empty state a missing body looks up as (no fresh dictionary per call).
@@ -115,17 +117,13 @@ const NATIVE_CLASS := &"GSSimAudioSteps"
 ## What names the ground under a step: a subclass overriding one is asked per step, else the native tick answers it.
 const GROUND_HOOKS: PackedStringArray = ["surface_under", "surface_of_collider"]
 ## What plays a due step: a subclass overriding one is handed each step, else the native tick plays them itself.
-const PLAY_HOOKS: PackedStringArray = ["_step", "_land", "_gear_step", "_native_splash_pass"]
+const PLAY_HOOKS: PackedStringArray = ["_step", "_land", "_gear_step", "_on_splash"]
 var _native: Object = null
 var _native_asked: bool = false
-var _native_tun := PackedFloat64Array()
-var _native_surf_args := PackedFloat64Array()
 # Whether the native tick holds the bodies' state (last, travelled, air, grounded) instead of [member _bodies]:
 # loaded once ([method _native_load]) and kept there until the tracked set changes ([method _native_release]).
 var _native_owns: bool = false
 var _native_keys: Array = []
-## Whether the native tick names the ground (no [constant GROUND_HOOKS] is overridden).
-var _native_names: bool = false
 ## Whether the native tick plays what is due (no [constant PLAY_HOOKS] is overridden).
 var _native_plays: bool = false
 ## The surface that came with the step being played (a StringName); null asks [method surface_under].
@@ -223,7 +221,7 @@ func tracked_count() -> int:
 	return _bodies.size()
 
 
-# hot-script: hands the bodies to _native_pass
+# native-twin: GSSimAudioSteps.steps_pass
 func _physics_process(delta: float) -> void:
 	if _bodies.is_empty():
 		return
@@ -233,78 +231,49 @@ func _physics_process(delta: float) -> void:
 		_bind_native()
 	if _native == null:
 		return
-	var since := GSFrameCost.now()
-	_native_pass(delta)
-	GSFrameCost.add(&"footsteps", since)
-
-
-## Makes the native tick, once a node, and has it name the ground: it then reads [member surface_metas],
-## [member default_surface], [member ground_probe] and [member ground_mask] by name from here.
-func _bind_native() -> void:
-	_native_asked = true
-	_native = _Native.make(NATIVE_CLASS, &"steps_run", 196)
-	if _native == null:
-		return
-	_native_tun.resize(7)
-	_native_tun[6] = 1.0
-	_native_names = not GSNativeHooks.overridden(self, GSAudioFootsteps, GROUND_HOOKS, "footstep ground")
-	_native_plays = not GSNativeHooks.overridden(self, GSAudioFootsteps, PLAY_HOOKS, "footstep sounds")
-	if _native_names:
-		_native.call(&"ground_names", self, GSAudioStock.surface_of)
-
-
-# hot-script: hands state to GSSimAudioSteps and plays only the step events it returns
-## The pass over the bodies the native tick holds; an override of one of [constant PLAY_HOOKS] is handed its steps here.
-func _native_pass(delta: float) -> void:
 	if not _native_owns:
 		_native_load()
 		_native_load_wet()
-	_native_tun[0] = quiet_speed
-	_native_tun[1] = run_speed
-	_native_tun[2] = stride_walk
-	_native_tun[3] = stride_run
-	_native_tun[4] = walk_loudness
-	_native_tun[5] = landing_air_time
-	var surf: Variant = null
-	if surf_rules != null and surf_rules.mute_steps:
-		surf = surf_rules.native_probe()
-		if surf == null:
-			surf = surf_rules.is_surfing
-		else:
-			_native_surf_args = surf_rules.native_args(_native_surf_args)
-	var hear := hear_distance if manager != null else 0.0
-	if _native_plays:
-		_native_run(delta, hear, surf)
+	var since := GSFrameCost.now()
+	_native.steps_pass(self, delta, _native_plays)
+	GSFrameCost.add(&"footsteps", since)
+
+
+## Makes the native tick, once a node, and has it name the ground. It reads this node's settings, [member manager],
+## [member _bodies] and the sound tables by name, so a rename needs gs-sim's too.
+func _bind_native() -> void:
+	_native_asked = true
+	_native = _Native.make(NATIVE_CLASS, &"steps_pass", 324)
+	if _native == null:
 		return
-	if not water.is_empty():
-		_native_splash_pass()
-	var steps: Array = _native.call(&"steps_tick", delta, _native_tun, manager.listener_position if manager != null else Vector3.ZERO, hear, surf,
-		_native_surf_args, ground_probe, ground_mask)
-	for i in range(0, steps.size(), 3 if _native_names else 2):
-		var body: Variant = steps[i]
-		var loudness := float(steps[i + 1])
-		var landed := loudness == _NATIVE_LANDING
-		if loudness < 0.0 and not landed:
-			# Freed or out of the tree: the native tick dropped it already.
-			_bodies.erase(body)
-			_gear.erase(body)
-			_native_keys.erase(body)
-			continue
-		var st: Dictionary = _bodies.get(body, _NONE)
-		if not st.is_empty() and is_instance_valid(body):
-			_ground = steps[i + 2] if _native_names else null
-			if landed:
-				_land(body, st)
-			else:
-				_step(body, st, loudness)
-			_ground = null
+	_native_plays = not GSNativeHooks.overridden(self, GSAudioFootsteps, PLAY_HOOKS, "footstep sounds")
+	if not GSNativeHooks.overridden(self, GSAudioFootsteps, GROUND_HOOKS, "footstep ground"):
+		_native.call(&"ground_names", self, GSAudioStock.surface_of)
+	_bind_surf()
 
 
-# native-twin: GSSimAudioSteps.steps_run
-## The whole pass in GameSpice Sim: it picks and starts every due step, landing, gear and splash sound itself.
-func _native_run(delta: float, hear: float, surf: Variant) -> void:
-	var desk: Object = manager.play_at_desk if manager != null else null
-	_native.call(&"steps_run", self, desk, delta, _native_tun, hear, surf, _native_surf_args)  # perf-lint: allow dynamic_call the library has no script type
+## Hands the native tick [member surf_rules] and their probe, or their own question when they override it.
+func _bind_surf() -> void:
+	var ask: Variant = null
+	if surf_rules != null:
+		ask = surf_rules.native_probe()
+		if ask == null:
+			ask = surf_rules.is_surfing
+	_native.call(&"steps_setup", surf_rules, ask)
+
+
+## A due step of a node that overrides one of [constant PLAY_HOOKS], from the native tick; [param ground] is null when
+## [method surface_under] is asked.
+func _on_step(body: Node3D, loudness: float, ground: Variant, landed: bool) -> void:
+	var st: Dictionary = _bodies.get(body, _NONE)  # perf-lint: allow untyped_array the tracked body's state
+	if st.is_empty():
+		return
+	_ground = ground
+	if landed:
+		_land(body, st)
+	else:
+		_step(body, st, loudness)
+	_ground = null
 
 
 ## Hands every body's state to the native tick (the `grounded` option is read here, once).
@@ -339,18 +308,10 @@ func _native_load_wet() -> void:
 	_native.call(&"splash_load", wet)  # perf-lint: allow dynamic_call once per load, into Rust
 
 
-# hot-script: one call into GSSimAudioSteps.splash_tick, plays only the splashes it returns
-## The splashes of a node that overrides one of [constant PLAY_HOOKS]: one call over the loaded bodies, played here.
-func _native_splash_pass() -> void:
-	var splashed: Array = _native.call(&"splash_tick", water, water_reach)  # perf-lint: allow all one call into Rust per tick, key and position pairs
-	if manager == null:
-		return
-	for i in range(0, splashed.size(), 2):
-		var st: Dictionary = _bodies.get(splashed[i], _NONE)  # perf-lint: allow untyped_array the tracked body's state
-		if st.is_empty():
-			continue
-		var opts: Dictionary = st["opts"]  # perf-lint: allow untyped_array the caller's options
-		manager.play_at(GSAudioStock.SPLASH_ID, splashed[i + 1], float(opts.get("loudness", 1.0)))
+## [param body] went into [member water] at [param pos].
+func _on_splash(body: Node3D, pos: Vector3) -> void:
+	if manager != null and _bodies.has(body):
+		manager.play_at(GSAudioStock.SPLASH_ID, pos, float(_bodies[body]["opts"].get("loudness", 1.0)))
 
 
 # hot-script: writes native state back only when the bodies change or a suite reads them
@@ -374,7 +335,7 @@ func native_sync() -> void:
 			_wet[_native_keys[i]] = wet[i] == 2
 
 
-## Takes the state back from the native tick before [member _bodies] changes; the next native pass loads it again.
+## Takes the state back from the native tick before [member _bodies] changes; the next tick loads it again.
 func _native_release() -> void:
 	if not _native_owns:
 		return

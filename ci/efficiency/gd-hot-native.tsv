@@ -96,14 +96,9 @@ addons/gs_audio/runtime/gs_audio_manager.gd::unduck::hot_gdscript	2
 addons/gs_audio/runtime/gs_audio_manager.gd::voice::hot_gdscript	3
 addons/gs_audio/runtime/gs_audio_manager.gd::warm::hot_gdscript	13
 addons/gs_audio/runtime/gs_audio_slide.gd::_drop_freed::hot_gdscript	5
-addons/gs_audio/runtime/gs_audio_slide.gd::_native_curve::hot_gdscript	8
 addons/gs_audio/runtime/gs_audio_slide.gd::_native_load::hot_gdscript	22
-addons/gs_audio/runtime/gs_audio_slide.gd::_native_pass::hot_gdscript	36
-addons/gs_audio/runtime/gs_audio_slide.gd::_native_probe::hot_gdscript	1
-addons/gs_audio/runtime/gs_audio_slide.gd::_native_quiet::hot_gdscript	1
 addons/gs_audio/runtime/gs_audio_slide.gd::_native_release::hot_gdscript	5
 addons/gs_audio/runtime/gs_audio_slide.gd::_native_surfer::hot_gdscript	1
-addons/gs_audio/runtime/gs_audio_slide.gd::_native_surfing_on::hot_gdscript	1
 addons/gs_audio/runtime/gs_audio_slide.gd::_out_of_reach::hot_gdscript	6
 addons/gs_audio/runtime/gs_audio_slide.gd::_ride::hot_gdscript	26
 addons/gs_audio/runtime/gs_audio_slide.gd::_shape::hot_gdscript	2
@@ -118,11 +113,7 @@ addons/gs_audio/runtime/gs_audio_slide.gd::surface_under::hot_gdscript	18
 addons/gs_audio/runtime/gs_audio_slide.gd::track::hot_gdscript	8
 addons/gs_audio/runtime/gs_audio_slide.gd::untrack::hot_gdscript	3
 addons/gs_audio/runtime/gs_audio_surf.gd::_is_surfer::hot_gdscript	1
-addons/gs_audio/runtime/gs_audio_surf.gd::_native_curve::hot_gdscript	12
-addons/gs_audio/runtime/gs_audio_surf.gd::_native_probe::hot_gdscript	4
-addons/gs_audio/runtime/gs_audio_surf.gd::_native_quiet::hot_gdscript	1
 addons/gs_audio/runtime/gs_audio_surf.gd::_native_surfer::hot_gdscript	2
-addons/gs_audio/runtime/gs_audio_surf.gd::_native_surfing_on::hot_gdscript	1
 addons/gs_audio/runtime/gs_audio_surf.gd::_shape::hot_gdscript	2
 addons/gs_audio/runtime/gs_audio_surf.gd::_sound_for::hot_gdscript	1
 addons/gs_audio/runtime/gs_audio_surf.gd::_sound_ids::hot_gdscript	1

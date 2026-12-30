@@ -39,40 +39,29 @@ const _NONE: Dictionary[String, Variant] = {}
 var _ground_query: PhysicsRayQueryParameters3D = null
 var _ground_query_body: int = 0
 
-## GameSpice Sim's gate ([code]GSSimAudioSteps[/code]): it settles every body that is out of reach, off, slow or not
-## sliding, and hands back the rest. Without the library no slide plays.
+## GameSpice Sim's tick ([code]GSSimAudioSteps.slide_pass[/code]): it reads this node's settings by name, shapes and
+## carries every running loop, and calls [method _on_slide] for what happened. Without the library no slide plays.
 const NATIVE_CLASS := &"GSSimAudioSteps"
 const _Native := preload("res://addons/gs_audio/core/gs_audio_native.gd")
-## Overriding this one keeps the native gate; only the loops' level and pitch are asked of the script then.
+## Overriding this one keeps the native tick; only the loops' level and pitch are asked of the script then.
 const CURVE_HOOKS: PackedStringArray = ["_shape"]
-## Overriding one of these keeps the native gate; a running loop is then shaped and carried by the script every tick.
+## Overriding one of these keeps the native tick; a running loop is then shaped and carried by the script every tick.
 const VOICE_HOOKS: PackedStringArray = ["_ride", "surface_under"]
 var _native: Object = null
 var _native_asked: bool = false
-# The class whose own [constant VOICE_HOOKS] the native gate stands for, and the one surface its loops have (empty: the
+# The class whose own [constant VOICE_HOOKS] the native tick stands for, and the one surface its loops have (empty: the
 # ground is asked every tick). Set in _init: a script that is its own member's default value is never freed.
 var _voice_script: Script
 var _voice_surface: StringName = &""
-# Whether the native gate holds every body's `last` instead of [member _bodies] (loaded once by
-# [method _native_load], kept until the tracked set changes: [method _native_release]). It follows `on` by its own
-# answers; [member _native_on] corrects it only where the script decided otherwise.
+# Whether the native tick holds every body's `last` instead of [member _bodies] (loaded once by
+# [method _native_load], kept until the tracked set changes: [method _native_release]).
 var _native_owns: bool = false
 var _native_keys: Array = []
-var _native_on := PackedInt32Array()
-var _native_args := PackedFloat64Array()
-# What `slide_step` shapes loops with ([method _native_curve]); empty while the script's [method _shape] is asked.
-var _native_shape := PackedFloat64Array()
-var _native_shapes: int = -1
 
-## Physics ticks [method _physics_process] keeps an answer of [method reach_squared] when the reach comes from the
+## Physics ticks the native tick keeps an answer of [method reach_squared] when the reach comes from the
 ## catalogue (a lookup per loop); 1 asks every tick. A change of [member reach], [member reach_margin], [member manager]
 ## or its catalogue is seen at once, a loop's edited max_distance within this many ticks.
 var reach_every: int = 30
-var _reach_left: int = 0
-var _reach_sq: float = 0.0
-var _reach_for := Vector2.INF
-var _reach_catalogue: GSAudioCatalogue = null
-var _reach_defs: int = -1
 
 
 func _init() -> void:
@@ -121,7 +110,7 @@ func _follows(bodies: Array) -> bool:  # perf-lint: allow untyped_array keep() i
 ## A freed owner can't ride the typed [signal slide_stopped], so its loop stops and no signal fires.
 func _drop_freed(body: Variant) -> void:
 	_native_release()
-	var st: Dictionary = _bodies.get(body, _NONE)
+	var st: Dictionary = _bodies.get(body, _NONE)  # perf-lint: allow untyped_array the tracked body's state
 	if manager != null and int(st.get("handle", 0)) != 0:
 		manager.stop(int(st["handle"]))
 	_bodies.erase(body)
@@ -137,7 +126,7 @@ func is_sliding(body: Node3D) -> bool:
 	return bool(_bodies.get(body, _NONE).get("on", false))
 
 
-# hot-script: hands the bodies to _native_pass
+# native-twin: GSSimAudioSteps.slide_pass
 func _physics_process(delta: float) -> void:
 	if _bodies.is_empty():
 		return
@@ -147,97 +136,61 @@ func _physics_process(delta: float) -> void:
 		_bind_native()
 	if _native == null:
 		return
+	if not _native_owns:
+		_native_load()
 	var since := GSFrameCost.now()
-	_native_pass(delta, _reach_kept(), manager.listener_position if manager != null else Vector3.ZERO)
+	_native.slide_pass(self, delta)
 	GSFrameCost.add(&"slide_sounds", since)
 
 
-## The speed a body not yet playing must reach to be asked, for the native gate; negative asks every body.
-func _native_quiet() -> float:
-	return -1.0
-
-
-## The surf probe the native gate asks for the bodies [method _native_surfer] marks (null: their callables are
-## asked), [member _native_args] filled with its arguments; a subclass answers.
-func _native_probe() -> Object:
-	return null
-
-
-## Whether [param sliding] is the stock question the native gate answers with [method _native_probe] itself.
+## Whether [param sliding] is the stock question the native tick answers itself, from the probe [method _bind_curve] gave.
 func _native_surfer(_body: Node3D, _sliding: Callable) -> bool:
 	return false
 
 
-## The switch the native gate puts in front of the probe's answer.
-func _native_surfing_on() -> bool:
-	return true
+## Tells the native tick whose numbers shape the loops: this node's (1), or [method _shape] (0) when a subclass swaps it.
+func _bind_curve() -> void:
+	var curve := 0 if GSNativeHooks.overridden(self, GSAudioSlide, CURVE_HOOKS, "slide curve") else 1
+	_native.call(&"slide_setup", null, null, curve)
 
 
-## Fills [member _native_shape] with the numbers of [method _shape] (quiet and full speed, pitch drop, volume), or
-## empties it when a subclass swaps the curve; that subclass's [method _shape] is asked then.
-func _native_curve() -> void:
-	if _native_shapes < 0:
-		_native_shapes = 0 if GSNativeHooks.overridden(self, GSAudioSlide, CURVE_HOOKS, "slide curve") else 1
-	_native_shape.resize(4 * _native_shapes)
-	if _native_shapes == 1:
-		_native_shape[0] = quiet_speed
-		_native_shape[1] = full_speed
-		_native_shape[2] = min_pitch_drop
-		_native_shape[3] = volume
-
-
-## Makes the native gate, once a node, and leaves it the running loops: it then reads [member manager], [member _bodies]
-## (`handle`, `surface` and `opts` of each state), [member surface_metas], [member default_surface], [member ground_probe]
-## and [member ground_mask] by name from here, so a rename needs gs-sim's too.
+## Makes the native tick, once a node, and leaves it the running loops: it then reads this node's settings, [member manager],
+## [member _bodies] (`handle`, `surface` and `opts` of each state) and [member _native_keys] by name, so a rename needs
+## gs-sim's too.
 func _bind_native() -> void:
 	_native_asked = true
-	_native = _Native.make(NATIVE_CLASS, &"slide_voices", 174)
-	if _native != null and not GSNativeHooks.overridden(self, _voice_script, VOICE_HOOKS, "slide voices"):
+	_native = _Native.make(NATIVE_CLASS, &"slide_pass", 324)
+	if _native == null:
+		return
+	_bind_curve()
+	if not GSNativeHooks.overridden(self, _voice_script, VOICE_HOOKS, "slide voices"):
 		_native.call(&"slide_voices", self, GSAudioStock.surface_of, _voice_surface)
 
 
-## The gate, then what it leaves (a freed or out-of-tree body, a loop to stop out of
-## reach, a sliding body with its speed, level and pitch, one to stop) is handled here, in order.
-func _native_pass(delta: float, reach_sq: float, ear: Vector3) -> void:
-	if not _native_owns:
-		_native_load()
-	var keys := _native_keys
-	_native_curve()
-	var rest: PackedFloat64Array = _native.call(&"slide_step", delta, reach_sq, ear, enabled, _native_quiet(),
-		_native_probe(), _native_args, _native_surfing_on(), _native_shape)
-	var curve := not _native_shape.is_empty()
-	_native_on.clear()
-	var dropped := false
-	for j in range(0, rest.size(), 8):
-		var i := int(rest[j])
-		var code := int(rest[j + 1])
-		var body: Variant = keys[i]
-		if code == 0:
-			dropped = true
-			if not is_instance_valid(body):
-				_drop_freed(body)
-			else:
-				_native_release()
-				_bodies.erase(body)
-			continue
-		var st: Dictionary = _bodies.get(body, _NONE)
-		if st.is_empty():
-			continue
-		var b := body as Node3D
-		if code == 1:
-			_out_of_reach(b)
-		elif code == 4:
-			_stop(b)
-		else:
-			_ride(b, st, Vector3(rest[j + 5], rest[j + 6], rest[j + 7]), rest[j + 2], curve, rest[j + 3], rest[j + 4])
-		var on := bool(st.get("on", false))
-		if on != (code == 3):
-			_native_on.append(i * 2 + (1 if on else 0))
-	if _native_owns and not dropped and not _native_on.is_empty():
-		_native.call(&"slide_on", _native_on)
+## What happened to [param body], from the native tick: 0 freed or out of the tree, 1 out of reach, 3 it slides and its
+## loop starts, moves to another surface or is shaped by an override, 4 it stopped. Returns whether it slides on.
+func _on_slide(body: Variant, code: int, pos: Vector3, speed: float, curved: bool, level: float, pitch: float) -> bool:
+	if not is_instance_valid(body):
+		_drop_freed(body)
+		return false
+	var st: Dictionary = _bodies.get(body, _NONE)  # perf-lint: allow untyped_array the tracked body's state
+	if st.is_empty():
+		return false
+	match code:
+		0:
+			_native_release()
+			_bodies.erase(body)
+			return false
+		1:
+			_out_of_reach(body)
+		4:
+			_stop(body)
+		_:
+			_ride(body, st, pos, speed, curved, level, pitch)
+	return bool(st.get("on", false))
 
 
-## Hands every body's `last`, `on` and question to the native gate.
+## Hands every body's `last`, `on` and question to the native tick.
 func _native_load() -> void:
 	for b: Variant in _bodies.keys():
 		if not is_instance_valid(b):
@@ -263,7 +216,7 @@ func _native_load() -> void:
 	_native_owns = true
 
 
-## Writes the native gate's `last` positions back into [member _bodies] (it keeps holding them). A suite calls this
+## Writes the native tick's `last` positions back into [member _bodies] (it keeps holding them). A suite calls this
 ## before reading [member _bodies].
 func native_sync() -> void:
 	if not _native_owns or _native == null:
@@ -275,30 +228,13 @@ func native_sync() -> void:
 			st["last"] = last[i]
 
 
-## Takes `last` back from the native gate before [member _bodies] changes; the next native pass loads again.
+## Takes `last` back from the native tick before [member _bodies] changes; the next tick loads again.
 func _native_release() -> void:
 	if not _native_owns:
 		return
 	native_sync()
 	_native_owns = false
 	_native_keys = []
-
-
-## [method reach_squared] as [method _physics_process] uses it, kept for [member reach_every] ticks.
-# hot-script: compares four kept values; reach_squared() may be overridden, so a script answers it
-func _reach_kept() -> float:
-	var catalogue: GSAudioCatalogue = manager.catalogue if manager != null else null
-	var defs := catalogue.defs.size() if catalogue != null else 0
-	var asked := Vector2(reach, reach_margin)
-	_reach_left -= 1
-	if _reach_left > 0 and catalogue == _reach_catalogue and defs == _reach_defs and asked == _reach_for:
-		return _reach_sq
-	_reach_left = reach_every
-	_reach_catalogue = catalogue
-	_reach_defs = defs
-	_reach_for = asked
-	_reach_sq = reach_squared()
-	return _reach_sq
 
 
 ## [member reach] squared as this frame uses it; 0 when every body is asked (no manager, no catalogue,
@@ -322,7 +258,7 @@ func reach_squared() -> float:
 
 
 func _out_of_reach(body: Node3D) -> void:
-	var st: Dictionary = _bodies.get(body, _NONE)
+	var st: Dictionary = _bodies.get(body, _NONE)  # perf-lint: allow untyped_array the tracked body's state
 	if st.is_empty():
 		return
 	st["last"] = body.global_position
@@ -386,7 +322,7 @@ func _shape(speed: float, loudness: float) -> Vector2:
 
 
 func _stop(body: Node3D) -> void:
-	var st: Dictionary = _bodies.get(body, _NONE)
+	var st: Dictionary = _bodies.get(body, _NONE)  # perf-lint: allow untyped_array the tracked body's state
 	if st.is_empty() or not bool(st.get("on", false)):
 		return
 	if manager != null and int(st["handle"]) != 0:

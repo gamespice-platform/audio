@@ -88,7 +88,7 @@ Footsteps, slides, surf, layered shots, the room's rays and the ambience run in 
 | `GSAudioSurfRules` | `shape`, `is_surfing`, every property and cvar |
 | `GSAudioEnclosure` | `class_changed`, every property |
 
-Overriding a loop's curve (`_shape`, or `shape` of the rules) makes Rust leave the level and pitch out of its answer and the script asks the override.
+Overriding a loop's curve (`_shape`, or `shape` of the rules) makes Rust hand every sliding body to `_on_slide`, which asks the override. Overriding a step's sound (`_step`, `_land`, `_gear_step`, `_on_splash`) makes Rust call `_on_step` and `_on_splash` instead of playing it.
 
 ### The sound desk (API level 39)
 

@@ -10,7 +10,11 @@ const RULES_CURVE_HOOKS: PackedStringArray = ["shape"]
 ## Overriding this one asks the override about every body instead of the native probe.
 const ASK_HOOKS: PackedStringArray = ["_is_surfer"]
 
-var rules: GSAudioSurfRules = GSAudioSurfRules.new()
+var rules: GSAudioSurfRules = GSAudioSurfRules.new():
+	set(value):
+		rules = value
+		if _native != null:
+			_bind_curve()
 var _stock_question: bool = false
 
 
@@ -29,47 +33,18 @@ func _is_surfer(b: Node3D) -> bool:
 	return rules.enabled and rules.is_surfing(b)
 
 
-## A body not yet gliding and slower than the quiet speed would play nothing (volume 0), so its ray is saved; it is asked
-## again the tick it passes that speed, and a gliding body is asked every tick.
-func _native_quiet() -> float:
-	return rules.quiet_speed
-
-
-func _native_probe() -> Object:
-	var probe := rules.native_probe()
-	if probe != null:
-		_native_args = rules.native_args(_native_args)
-	return probe
-
-
 func _native_surfer(body: Node3D, sliding: Callable) -> bool:
 	return _stock_question and sliding.get_object() == self and sliding.get_method() == &"_is_surfer" \
 		and sliding.get_bound_arguments() == [body]
 
 
-func _native_surfing_on() -> bool:
-	return rules.enabled
-
-
-# The rules [member _native_shapes] was worked out for: a game may swap [member rules].
-var _curve_rules: GSAudioSurfRules = null
-
-
-## Quiet and full speed, low and high pitch, the rules' volume and the slider; empty when a subclass swaps
-## [method _shape] or the rules swap [method GSAudioSurfRules.shape].
-func _native_curve() -> void:
-	if _curve_rules != rules:
-		_curve_rules = rules
-		_native_shapes = 0 if GSNativeHooks.overridden(self, GSAudioSurf, CURVE_HOOKS, "surf curve") \
-			or GSNativeHooks.overridden(rules, GSAudioSurfRules, RULES_CURVE_HOOKS, "surf rules curve") else 1
-	_native_shape.resize(6 * _native_shapes)
-	if _native_shapes == 1:
-		_native_shape[0] = rules.quiet_speed
-		_native_shape[1] = rules.full_speed
-		_native_shape[2] = rules.pitch_low
-		_native_shape[3] = rules.pitch_high
-		_native_shape[4] = rules.volume
-		_native_shape[5] = volume
+## The glide is asked and shaped with [member rules]: a body not yet gliding and slower than their quiet speed would play
+## nothing, so it is not asked until it passes it. A subclass that swaps [method _shape], or rules that swap
+## [method GSAudioSurfRules.shape], shape it themselves.
+func _bind_curve() -> void:
+	var own := GSNativeHooks.overridden(self, GSAudioSurf, CURVE_HOOKS, "surf curve") \
+		or GSNativeHooks.overridden(rules, GSAudioSurfRules, RULES_CURVE_HOOKS, "surf rules curve")
+	_native.call(&"slide_setup", rules, rules.native_probe(), 0 if own else 2)
 
 
 var _glide_ids: Array[StringName] = [GSAudioStock.SURF_GLIDE_ID]
