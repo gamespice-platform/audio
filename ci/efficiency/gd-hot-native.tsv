@@ -79,9 +79,6 @@ addons/gs_audio/runtime/gs_audio_manager.gd::_fade_out::hot_gdscript	6
 addons/gs_audio/runtime/gs_audio_manager.gd::_finish_fade::hot_gdscript	2
 addons/gs_audio/runtime/gs_audio_manager.gd::_pitch::hot_gdscript	1
 addons/gs_audio/runtime/gs_audio_manager.gd::_prewarm_step::hot_gdscript	7
-addons/gs_audio/runtime/gs_audio_manager.gd::_process::hot_gdscript	4
-addons/gs_audio/runtime/gs_audio_manager.gd::_reap::hot_gdscript	7
-addons/gs_audio/runtime/gs_audio_manager.gd::_reap_ended::hot_gdscript	10
 addons/gs_audio/runtime/gs_audio_manager.gd::_release::hot_gdscript	5
 addons/gs_audio/runtime/gs_audio_manager.gd::_volume_db::hot_gdscript	1
 addons/gs_audio/runtime/gs_audio_manager.gd::duck::hot_gdscript	2

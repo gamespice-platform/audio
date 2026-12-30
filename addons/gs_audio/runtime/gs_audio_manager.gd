@@ -385,47 +385,17 @@ func _prewarm_step() -> int:
 	return _prewarm_per_frame - budget
 
 
-## Milliseconds between full sweeps when the sink reports what ended ([method GSAudioSink.reports_ended]): the sweep
-## only catches a voice that stopped without a signal (its player left the tree).
-const SWEEP_MS := 1000
+## When (msec) the next full sweep is due while the sink reports what ended ([method GSAudioSink.reports_ended]).
 var _sweep_at_ms := 0
 
 
+## Drops the book-keeping of the sounds that ended (the counts fall, or a manager soon refuses everything), then warms voices.
+# native-twin: GSSimAudioDesk.reap
 func _process(_delta: float) -> void:
-	if not _playing.is_empty():
-		_reap_ended()
+	if desk != null:
+		desk.reap()
 	if not _prewarm_kinds.is_empty():
 		_prewarm_step()
-
-
-## [method _reap] by what the sink says ended, so a frame costs nothing per voice still sounding.
-func _reap_ended() -> void:
-	if sink == null:
-		return
-	var now := Time.get_ticks_msec()
-	if not sink.reports_ended() or now >= _sweep_at_ms:
-		_sweep_at_ms = now + SWEEP_MS
-		_reap()
-		return
-	for h: int in sink.take_ended():
-		if _playing.has(h):
-			_release(h)
-
-
-## Drops the book-keeping for anything the sink has finished on its own.
-##
-## Concurrency counts have to come down when a sound ends, and only the sink knows that a
-## sound has. A manager whose counts never fall refuses everything after a minute, and the
-## symptom is a game that goes quiet rather than one that errors.
-func _reap() -> void:
-	if sink == null:
-		return
-	if _playing.is_empty():
-		return
-	# keys() is already a copy, so releasing inside the loop is safe.
-	for h: int in _playing.keys():
-		if not sink.is_playing(h):
-			_release(h)
 
 
 # --- Music ------------------------------------------------------------------
