@@ -61,5 +61,6 @@ extends RefCounted
 #     silent and one error says so. Gone: native_enabled, use_native, native_available(), HOOKS, SURF_HOOKS, splash_pass(),
 #     advance(body, delta) of the steps and slides, out_of_reach(), GSAudioSurfRules.is_ramp_normal() and frame_hit().
 # 41: GSAudioFootsteps.snow_depth, footprints, clear_footprints(): snow underfoot sounds and prints (GameSpice Sim 310).
-const LEVEL := 41
+# 42: GSAudioManager.frame, _make_frame(): the drawn frame runs in a GameSpice Sim node (404); the manager has no _process.
+const LEVEL := 42
 const OLDEST := 1

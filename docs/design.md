@@ -64,7 +64,7 @@ An unknown id, a file that is not there, a pack still downloading: all refusals,
 
 ### Reaping happens at the point of refusal
 
-Concurrency counts drop when the sink reports a sound finished. `_process` does not run while the tree is paused, so reaping only there left a game silent after its pause menu ([history](history.md#a-pause-menu-silenced-the-game)). `_reap()` runs in `_process` and again where a count is consulted. A sink whose `reports_ended()` is true (the Godot sink) hands `_process` only the handles that ended (`take_ended()`), with a full `_reap()` once a second for a voice that stopped without a signal; any other sink is asked `is_playing` per voice every frame as before.
+Concurrency counts drop when the sink reports a sound finished. `GSAudioManager.frame`, the node that reaps, does not run while the tree is paused, so reaping only there left a game silent after its pause menu ([history](history.md#a-pause-menu-silenced-the-game)). The reap runs in that node and again where a count is consulted. A sink whose `reports_ended()` is true (the Godot sink) hands it only the handles that ended (`take_ended()`), with a full `_reap()` once a second for a voice that stopped without a signal; any other sink is asked `is_playing` per voice every frame as before.
 
 ### The synthesiser is consulted after the filesystem, never before
 
@@ -117,7 +117,7 @@ With GameSpice Sim API level 174 a playing slide or surf loop is carried in Rust
 
 ## Voice queue (API level 16)
 
-`GSVoiceQueue` keeps simultaneous announcer and medal lines from talking over each other. Idle: a line plays at once. Busy: a line that outranks the speaker by `interrupt_margin` (20) cuts it off; otherwise it waits, highest priority first and then first in. A queued id is not queued twice (it keeps the higher priority), the queue holds `max_queued` (4) and drops the lowest, a line older than `max_wait` (3 s) is dropped, and `gap` (0.12 s) separates lines. The end of a line is read from `GSAudioManager.is_playing`, which the manager's `_process` keeps current, so a suite using a null sink must call `manager._process(0.0)` after `sink.finish`. Nobody has listened to the priorities on a real build.
+`GSVoiceQueue` keeps simultaneous announcer and medal lines from talking over each other. Idle: a line plays at once. Busy: a line that outranks the speaker by `interrupt_margin` (20) cuts it off; otherwise it waits, highest priority first and then first in. A queued id is not queued twice (it keeps the higher priority), the queue holds `max_queued` (4) and drops the lowest, a line older than `max_wait` (3 s) is dropped, and `gap` (0.12 s) separates lines. The end of a line is read from `GSAudioManager.is_playing`, which the manager's `frame` keeps current, so a suite using a null sink must call `manager.frame.advance()` after `sink.finish`. Nobody has listened to the priorities on a real build.
 
 ## Warming (API level 23)
 

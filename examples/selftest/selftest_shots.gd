@@ -239,13 +239,13 @@ func _test_pool_prewarm() -> void:
 	m._playing[h] = &"blip"
 	m._concurrent[&"blip"] = 1
 	m._sweep_at_ms = Time.get_ticks_msec() + 60000
-	m._process(0.0)
+	m.frame.call(&"advance")
 	_check(h != 0 and m.is_playing(h), "a sounding voice is kept without the sink being asked")
 	sink._on_finished((sink._busy[h] as Dictionary)["player"] as Node)
-	m._process(0.0)
+	m.frame.call(&"advance")
 	_check(not m.is_playing(h) and int(m._concurrent[&"blip"]) == 0, "one the sink reports ended is released the next frame")
 	m._playing[999] = &"blip"
 	m._sweep_at_ms = 0
-	m._process(0.0)
+	m.frame.call(&"advance")
 	_check(not m.is_playing(999), "the slow sweep releases a voice that ended with no report")
 	m.queue_free()

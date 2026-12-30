@@ -505,7 +505,7 @@ func _test_voice_queue() -> void:
 	_check(q.queued_ids() == [&"c", &"b"], "the more urgent line waits first, ties in the order said")
 	for h in range(1, 20):
 		sink.finish(h)
-	m._process(0.0)
+	m.frame.call(&"advance")
 	q.tick(0.05)
 	_check(not q.is_speaking() and sink.count_of(&"c") == 0, "a short silence separates two lines")
 	q.tick(0.1)
@@ -522,7 +522,7 @@ func _test_voice_queue() -> void:
 	q.tick(4.0)
 	for h in range(1, 40):
 		sink.finish(h)
-	m._process(0.0)
+	m.frame.call(&"advance")
 	q.tick(0.2)
 	q.tick(0.2)
 	_check(q.queued_ids().is_empty() and not q.is_speaking(), "a line that waited too long is dropped as stale")

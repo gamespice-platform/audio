@@ -38,14 +38,14 @@ func _ready() -> void:
 
 	var t := Time.get_ticks_usec()
 	for i in range(ROUNDS * VOICES):
-		manager._process(0.016)
+		manager.frame.call(&"advance")
 	print("play_cost idle    %7.1f us/frame (reap with nothing playing)" % (float(Time.get_ticks_usec() - t) / float(ROUNDS * VOICES)))
 
 	for i in range(VOICES):
 		var _h := manager.play_at(&"file", Vector3(1, 0, 0))
 	t = Time.get_ticks_usec()
 	for i in range(ROUNDS * VOICES):
-		manager._process(0.016)
+		manager.frame.call(&"advance")
 	print("play_cost full    %7.1f us/frame (reap with %d playing)" % [float(Time.get_ticks_usec() - t) / float(ROUNDS * VOICES), int(manager.sink.usage()["playing"])])
 
 	manager.stop_all()

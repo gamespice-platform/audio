@@ -105,12 +105,17 @@ var desk: Object = null
 var play_at_desk: Object = null
 ## The same desk for the native ambience layers; null when a game's own manager or sink has to shape each voice.
 var shape_desk: Object = null
+## The child node that drops the sounds that ended, each drawn frame (GameSpice Sim 404); null without a sink or the library.
+var frame: Node = null
 
 
 func _attach_desk() -> void:
 	desk = null
 	play_at_desk = null
 	shape_desk = null
+	if frame != null:
+		frame.queue_free()
+		frame = null
 	if sink == null:
 		return
 	desk = _Native.make(DESK_CLASS, &"start", 196)
@@ -124,6 +129,18 @@ func _attach_desk() -> void:
 	if pool and not GSNativeHooks.overridden(self, GSAudioManager, ["shape", "is_playing"], "shape") \
 			and not GSNativeHooks.overridden(sink, GSAudioSinkGodot, ["shape", "is_playing"], "pool shape"):
 		shape_desk = desk
+	frame = _make_frame()
+	if frame != null:
+		add_child(frame, false, Node.INTERNAL_MODE_BACK)
+
+
+## The node whose frame drops the book-keeping of the sounds that ended (the counts fall, or a manager soon refuses
+## everything) and warms the player pool. A game that times or sheds its sound returns its own.
+func _make_frame() -> Node:
+	var made: Node = _Native.make(&"GSSimAudioFrame", &"watch", 404)
+	if made != null:
+		made.call(&"watch", desk, self)
+	return made
 
 
 func setup() -> GSResult:
@@ -279,7 +296,7 @@ func shape(handle: int, volume_scale: float = 1.0, pitch_scale: float = 1.0) -> 
 		return false
 	if not sink.is_playing(handle):
 		# Ended on its own since the last reap. Released here rather than left for
-		# `_process`, which does not run while the tree is paused.
+		# [member frame], which does not run while the tree is paused.
 		_release(handle)
 		return false
 	var base: Dictionary = _voice_base.get(handle, {"gain_db": 0.0, "pitch": 1.0})
@@ -354,7 +371,7 @@ func warm(ids: Array) -> int:
 	return sink.warm(paths)
 
 
-## Fills the sink's player pool, [param per_frame] players a frame from [method _process], so no
+## Fills the sink's player pool, [param per_frame] players a drawn frame from [member frame], so no
 ## sound pays for creating its player. [param kinds] is [code]{GSAudioDef.Kind: count}[/code];
 ## empty means three quarters of the capacity positional 3D and an eighth flat. Call it from a
 ## loading screen. Returns how many players the first slice made.
@@ -387,15 +404,6 @@ func _prewarm_step() -> int:
 
 ## When (msec) the next full sweep is due while the sink reports what ended ([method GSAudioSink.reports_ended]).
 var _sweep_at_ms := 0
-
-
-## Drops the book-keeping of the sounds that ended (the counts fall, or a manager soon refuses everything), then warms voices.
-# native-twin: GSSimAudioDesk.reap
-func _process(_delta: float) -> void:
-	if desk != null:
-		desk.reap()
-	if not _prewarm_kinds.is_empty():
-		_prewarm_step()
 
 
 # --- Music ------------------------------------------------------------------
