@@ -66,35 +66,9 @@ static func decode(stream: AudioStream, rate: int, out: Array) -> void:
 			break
 		frames.append_array(chunk)
 	playback.stop()
-	var count := frames.size()
-	if count == 0:
-		return
-
-	# A mono source comes back as two equal channels; kept as one, it is half the memory.
-	var stereo := false
-	for i in range(count):
-		if frames[i].x != frames[i].y:
-			stereo = true
-			break
-
-	var data := PackedByteArray()
-	if stereo:
-		data.resize(count * 4)
-		for i in range(count):
-			var f := frames[i]
-			data.encode_s16(i * 4, clampi(int(f.x * HEADROOM * 32767.0), -32768, 32767))
-			data.encode_s16(i * 4 + 2, clampi(int(f.y * HEADROOM * 32767.0), -32768, 32767))
-	else:
-		data.resize(count * 2)
-		for i in range(count):
-			data.encode_s16(i * 2, clampi(int(frames[i].x * HEADROOM * 32767.0), -32768, 32767))
-
-	var wav := AudioStreamWAV.new()
-	wav.format = AudioStreamWAV.FORMAT_16_BITS
-	wav.mix_rate = rate
-	wav.stereo = stereo
-	wav.data = data
-	out.append(wav)
+	var wav := _wav_native(frames, rate)
+	if wav != null:
+		out.append(wav)
 
 
 ## The PCM copy of [param stream] (named by [param key], its path) once decoded, else [param stream]: the first play is compressed
@@ -209,9 +183,8 @@ static func _stop_pump() -> void:
 		tree.process_frame.disconnect(pump)
 
 
-## [param frames] (a decoder's float pairs) as [method decode]'s half-scale 16-bit copy, built by
-## native calls only: a per-sample loop in script is what makes the threaded decode too slow for
-## the game thread. Mono when the two channels are equal everywhere, as in [method decode].
+## [param frames] (a decoder's float pairs) as a half-scale 16-bit copy, built by engine calls only (no
+## per-sample script). Mono when the two channels are equal everywhere: half the memory.
 static func _wav_native(frames: PackedVector2Array, rate: int) -> AudioStreamWAV:
 	var count := frames.size()
 	if count == 0 or rate <= 0:
