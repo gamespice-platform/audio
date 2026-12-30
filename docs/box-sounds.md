@@ -1,3 +1,5 @@
+<p align="right"><a href="../README.md">← Back to README</a></p>
+
 # Box sounds: `GSBoxSounds`
 
 One sound per box event: `spawn`, `approach`, `open`, `reward`, `deny` and `effect_end`. A box type's `sounds` dictionary (a `box` profile key in gs-profile) has one slot per event. A slot is `{sound: <stock id>}` or `{asset: <path>}`, plus `volume` (dB), `pitch_jitter`, `distance` (metres, 3D only) and `ui` (true plays flat, false at the box's position). An empty or missing slot falls back to the stock set, built from `GSAudioSynth` recipes (`GSBoxSounds.stock_recipes()`).

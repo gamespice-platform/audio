@@ -137,6 +137,7 @@ The whole collection is at [zeesgames.com](https://zeesgames.com).
 - [`docs/loudness.md`](docs/loudness.md): loudness targets.
 - [`docs/weapons.md`](docs/weapons.md): weapon sounds.
 - [`docs/box-sounds.md`](docs/box-sounds.md): box sounds.
+- [`docs/history.md`](docs/history.md): Bugs worth recognising if they come back.
 
 ## Status
 

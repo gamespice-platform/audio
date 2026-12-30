@@ -1,3 +1,5 @@
+<p align="right"><a href="../README.md">← Back to README</a></p>
+
 # Loudness, footsteps and ambience
 
 Why every game in the family sounds about as loud as every other, why none of them goes silent, and how that is measured. The one-line rules are in [CLAUDE.md](../CLAUDE.md).
