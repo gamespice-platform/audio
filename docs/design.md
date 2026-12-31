@@ -90,7 +90,7 @@ Footsteps, slides, surf, layered shots, the room's rays and the ambience run in 
 | `GSAudioSurfRules` | `shape`, `is_surfing`, every property and cvar |
 | `GSAudioEnclosure` | `class_changed`, every property |
 
-The underscored methods are not declared in the stock scripts, so an override cannot call `super`. Rust calls the ones a subclass declares, for the bodies that need them, and does the rest itself.
+The underscored methods, except `_is_surfer`, are not declared in the stock scripts, so an override cannot call `super`. Rust calls the ones a subclass declares, for the bodies that need them, and does the rest itself.
 
 ### The sound desk (API level 39)
 
