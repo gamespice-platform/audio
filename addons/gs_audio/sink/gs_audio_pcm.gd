@@ -54,59 +54,14 @@ const HEADROOM_DB := 6.0206
 ## Appends an [AudioStreamWAV] holding [param stream] at [param rate] to [param out], or
 ## nothing when it cannot be decoded. Safe on a worker thread: it touches only its arguments.
 static func decode(stream: AudioStream, rate: int, out: Array) -> void:
-	var want := int(ceil(stream.get_length() * float(rate)))
-	var playback := stream.instantiate_playback()
-	if playback == null or want <= 0 or rate <= 0:
-		return
-	playback.start(0.0)
-	var frames := PackedVector2Array()
-	while frames.size() < want:
-		var chunk := playback.mix_audio(1.0, mini(CHUNK, want - frames.size()))
-		if chunk.is_empty():
-			break
-		frames.append_array(chunk)
-	playback.stop()
-	var wav := _wav_native(frames, rate)
-	if wav != null:
-		out.append(wav)
+	GSSimShotFrame.pcm_decode(stream, rate, out)
 
 
 ## The PCM copy of [param stream] (named by [param key], its path) once decoded, else [param stream]: the first play is compressed
 ## and starts the decode; a copy is half scale, so play it [constant HEADROOM_DB] louder. Never past [param max_seconds] or [param budget_bytes],
 ## and never for a loop (its resampled ends click; the caller's check). Without threads [method pump] decodes, capped at [constant WEB_BUDGET_BYTES].
 static func copy_for(key: String, stream: AudioStream, max_seconds: float = 4.0, budget_bytes: int = 64 * 1024 * 1024) -> AudioStream:
-	if _copies.has(key):
-		return _copies[key] as AudioStream
-	if _skipped.has(key) or key.is_empty() or _slices.has(key):
-		return stream
-	if _jobs.has(key):
-		collect(false)
-		return _copies.get(key, stream) as AudioStream
-	if not (stream is AudioStreamOggVorbis or stream is AudioStreamMP3):
-		_skipped[key] = true
-		return stream
-	var rate := int(AudioServer.get_mix_rate())
-	var seconds := stream.get_length()
-	# Booked as stereo until the decode says otherwise.
-	var cost := int(seconds * float(rate)) * 4
-	var sliced := slice_always or not threaded()
-	if sliced:
-		budget_bytes = mini(budget_bytes, WEB_BUDGET_BYTES)
-	# Not remembered as skipped: another caller's limits may allow it.
-	if seconds <= 0.0 or seconds > max_seconds or _bytes + cost > budget_bytes:
-		return stream
-	if sliced:
-		_queue_slice(key, stream, rate, cost)
-		return stream
-	if _jobs.size() >= JOBS:
-		collect(false)
-		if _jobs.size() >= JOBS:
-			return stream
-	var out: Array = []
-	var task := WorkerThreadPool.add_task(decode.bind(stream, rate, out), false, "gs-audio pcm")
-	_jobs[key] = [task, out, cost]
-	_bytes += cost
-	return stream
+	return GSSimShotFrame.pcm_copy_for(key, stream, max_seconds, budget_bytes)
 
 
 ## Without threads: books [param key] for [method pump]; the decoder is set up there, not here,
@@ -127,43 +82,7 @@ static func _queue_slice(key: String, stream: AudioStream, rate: int, cost: int)
 ## ([member slice_usec] when negative; at least one step). Runs once a frame on its own while any
 ## are queued; a suite calls it with a large [param usec] to finish them now.
 static func pump(usec: int = -1) -> void:
-	var until := Time.get_ticks_usec() + (slice_usec if usec < 0 else usec)
-	while not _slices.is_empty():
-		var key: String = _slices.keys()[0]
-		var job: Array = _slices[key]
-		var stream := job[5] as AudioStream
-		var want := int(job[2])
-		var chunks: Array = job[1]
-		var done := int(job[6])
-		if job[0] == null:
-			var playback := stream.instantiate_playback()
-			if playback == null:
-				_drop_slice(key, true)
-				continue
-			playback.start(0.0)
-			job[0] = playback
-		elif done < want:
-			var chunk := (job[0] as AudioStreamPlayback).mix_audio(1.0, mini(SLICE_CHUNK, want - done))
-			if chunk.is_empty():
-				job[2] = done
-			else:
-				chunks.append(chunk)
-				job[6] = done + chunk.size()
-		else:
-			(job[0] as AudioStreamPlayback).stop()
-			var frames := PackedVector2Array()
-			for c: PackedVector2Array in chunks:
-				frames.append_array(c)
-			var wav := _wav_native(frames, int(job[3]))
-			_drop_slice(key, wav == null)
-			if wav != null:
-				_bytes += wav.data.size()
-				_copies[key] = wav
-				_is_copy[wav] = true
-		if Time.get_ticks_usec() >= until:
-			break
-	if _slices.is_empty():
-		_stop_pump()
+	GSSimShotFrame.pcm_pump(usec)
 
 
 static func _drop_slice(key: String, skip: bool) -> void:
@@ -186,47 +105,7 @@ static func _stop_pump() -> void:
 ## [param frames] (a decoder's float pairs) as a half-scale 16-bit copy, built by engine calls only (no
 ## per-sample script). Mono when the two channels are equal everywhere: half the memory.
 static func _wav_native(frames: PackedVector2Array, rate: int) -> AudioStreamWAV:
-	var count := frames.size()
-	if count == 0 or rate <= 0:
-		return null
-	# (x - y, 0) for every frame: exactly +0.0 in both lanes where the channels are equal.
-	var diff := Transform2D(Vector2(1.0, 0.0), Vector2(-1.0, 0.0), Vector2.ZERO) * frames
-	var zeros := PackedByteArray()
-	zeros.resize(count * 8)
-	var stereo := diff.to_byte_array() != zeros
-	var body := (Transform2D(Vector2(HEADROOM, 0.0), Vector2(0.0, HEADROOM), Vector2.ZERO) * frames).to_byte_array()
-	# A float WAV in memory; the engine's reader turns it into 16 bits (and one channel) natively.
-	var head := PackedByteArray()
-	head.resize(44)
-	head.encode_u32(0, 0x46464952)  # "RIFF"
-	head.encode_u32(4, 36 + body.size())
-	head.encode_u32(8, 0x45564157)  # "WAVE"
-	head.encode_u32(12, 0x20746d66)  # "fmt "
-	head.encode_u32(16, 16)
-	head.encode_u16(20, 3)  # IEEE float
-	head.encode_u16(22, 2)
-	head.encode_u32(24, rate)
-	head.encode_u32(28, rate * 8)
-	head.encode_u16(32, 8)
-	head.encode_u16(34, 32)
-	head.encode_u32(36, 0x61746164)  # "data"
-	head.encode_u32(40, body.size())
-	head.append_array(body)
-	var wav := AudioStreamWAV.load_from_buffer(head, {
-		"force/8_bit": false,
-		"force/mono": not stereo,
-		"force/max_rate": false,
-		"force/max_rate_hz": 44100,
-		"edit/trim": false,
-		"edit/normalize": false,
-		"edit/loop_mode": 0,
-		"edit/loop_begin": 0,
-		"edit/loop_end": -1,
-		"compress/mode": 0,
-	})
-	if wav == null or wav.format != AudioStreamWAV.FORMAT_16_BITS:
-		return null
-	return wav
+	return GSSimShotFrame.pcm_wav(frames, rate)
 
 
 ## Queues [param items] (an [AudioStream] with a resource path, or a path String that [param resolver] turns into one) so each is loaded and its PCM copy decoded before it is first played, a frame at a time within [member warm_usec].
@@ -329,22 +208,7 @@ static func is_copy(stream: AudioStream) -> bool:
 
 ## Takes in every finished decode; with [param wait], blocks for the ones still running.
 static func collect(wait: bool) -> void:
-	for key: String in _jobs.keys():
-		var job: Array = _jobs[key]
-		var task := int(job[0])
-		if not wait and not WorkerThreadPool.is_task_completed(task):
-			continue
-		var _err := WorkerThreadPool.wait_for_task_completion(task)
-		_jobs.erase(key)
-		_bytes -= int(job[2])
-		var out: Array = job[1]
-		if out.is_empty():
-			_skipped[key] = true
-			continue
-		var wav := out[0] as AudioStreamWAV
-		_bytes += wav.data.size()
-		_copies[key] = wav
-		_is_copy[wav] = true
+	GSSimShotFrame.pcm_collect(wait)
 
 
 ## Drops every copy (after waiting out the running decodes), so nothing static holds a stream at quit.
@@ -367,4 +231,6 @@ static func clear() -> void:
 
 
 static func threaded() -> bool:
-	return OS.get_processor_count() > 1 and (not OS.has_feature("web") or OS.has_feature("threads"))
+	return GSSimShotFrame.pcm_threaded()
+
+
