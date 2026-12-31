@@ -95,12 +95,13 @@ var shed_near := 12.0
 ## How many sounds that has refused.
 var far_shed := 0
 
-## GameSpice Sim's sound desk: [method _start] and the Godot sink's start path in one native call.
+## GameSpice Sim's sound desk: limits, the Godot sink's start path, stops, moves and shapes in one native call each.
 const DESK_CLASS := &"GSSimAudioDesk"
 const _Native := preload("res://addons/gs_audio/core/gs_audio_native.gd")
-const _SINK_HOOKS: PackedStringArray = ["play", "_stream_for", "_pcm_for", "_looped", "_take", "_configure", "_kind_of"]
+const _SINK_HOOKS: PackedStringArray = ["play", "_stream_for", "_pcm_for", "_looped", "_take", "_configure",
+	"stop", "move", "shape", "is_playing"]
 ## The desk that starts this manager's sounds; null without the library, and then nothing plays. It shares the manager's dictionaries.
-var desk: Object = null
+var desk: GSSimAudioDesk = null
 ## The same desk for another native pass; null when a subclass's own [method play_at] has to hear each sound.
 var play_at_desk: Object = null
 ## The same desk for the native ambience layers; null when a game's own manager or sink has to shape each voice.
@@ -118,16 +119,15 @@ func _attach_desk() -> void:
 		frame = null
 	if sink == null:
 		return
-	desk = _Native.make(DESK_CLASS, &"start", 196)
+	desk = _Native.make(DESK_CLASS, &"start", 196) as GSSimAudioDesk
 	if desk == null:
 		return
 	var pool := sink is GSAudioSinkGodot \
 			and not GSNativeHooks.overridden(sink, GSAudioSinkGodot, _SINK_HOOKS, "sound pool")
-	desk.call(&"attach", self, sink, pool)
+	desk.attach(self, sink, pool)
 	if not GSNativeHooks.overridden(self, GSAudioManager, ["play_at"], "play_at"):
 		play_at_desk = desk
-	if pool and not GSNativeHooks.overridden(self, GSAudioManager, ["shape", "is_playing"], "shape") \
-			and not GSNativeHooks.overridden(sink, GSAudioSinkGodot, ["shape", "is_playing"], "pool shape"):
+	if pool and not GSNativeHooks.overridden(self, GSAudioManager, ["shape", "is_playing"], "shape"):
 		shape_desk = desk
 	frame = _make_frame()
 	if frame != null:
@@ -202,7 +202,7 @@ func _exit_tree() -> void:
 ## shot was, how fast something was going when it hit. Folding them into one setting means
 ## a game that wants to say something with pitch has to give up the variation to do it.
 func play(id: StringName, volume_scale: float = 1.0, pitch_scale: float = 1.0) -> int:
-	return _start(id, Vector3.ZERO, false, volume_scale, pitch_scale)
+	return desk.start(id, Vector3.ZERO, false, volume_scale, pitch_scale) if desk != null else 0
 
 
 ## Plays a sound in the world. A 2D game passes [code]Vector3(x, 0, y)[/code].
@@ -212,33 +212,19 @@ func play(id: StringName, volume_scale: float = 1.0, pitch_scale: float = 1.0) -
 func play_at(
 	id: StringName, position: Vector3, volume_scale: float = 1.0, pitch_scale: float = 1.0
 ) -> int:
-	return _start(id, position, true, volume_scale, pitch_scale)
+	return desk.start(id, position, true, volume_scale, pitch_scale) if desk != null else 0
 
 
 ## Plays a sound at a 2D position, on the XZ plane.
 func play_at_2d(
 	id: StringName, position: Vector2, volume_scale: float = 1.0, pitch_scale: float = 1.0
 ) -> int:
-	return _start(id, Vector3(position.x, 0.0, position.y), true, volume_scale, pitch_scale)
-
-
-func _start(
-	id: StringName,
-	position: Vector3,
-	positioned: bool,
-	volume_scale: float,
-	pitch_scale: float = 1.0
-) -> int:
-	if desk == null:
-		return 0
-	return int(desk.call(&"start", id, position, positioned, volume_scale, pitch_scale))  # perf-lint: allow dynamic_call the library has no script type
+	return desk.start(id, Vector3(position.x, 0.0, position.y), true, volume_scale, pitch_scale) if desk != null else 0
 
 
 func stop(handle: int) -> void:
-	if not _playing.has(handle):
-		return
-	sink.stop(handle)
-	_release(handle)
+	if desk != null:
+		desk.end_voice(handle)
 
 
 ## Whether a handle this manager issued is still sounding.
@@ -253,12 +239,10 @@ func is_playing(handle: int) -> bool:
 ## Stops every copy of [param id], not the first one found.
 ##
 ## The one a game needs for a sound whose handle it did not keep -- an engine, a fire, an
-## alarm. [code]keys().duplicate()[/code] because [method stop] erases from the dictionary
-## being walked, which is a crash on some sizes and a silent partial stop on others.
+## alarm.
 func stop_id(id: StringName) -> void:
-	for h in _playing.keys().duplicate():
-		if _playing[h] == id:
-			stop(h)
+	if desk != null:
+		desk.end_id(id)
 
 
 func stop_all() -> void:
@@ -272,8 +256,8 @@ func stop_all() -> void:
 
 ## Moves a playing positional sound.
 func move(handle: int, position: Vector3) -> void:
-	if _playing.has(handle):
-		sink.move(handle, position)
+	if desk != null:
+		desk.move_to(handle, position)
 
 
 ## Changes a playing sound's loudness and pitch without restarting it.
@@ -292,20 +276,7 @@ func move(handle: int, position: Vector3) -> void:
 ## nothing for the rest of the session. A sink that cannot shape (one written before API
 ## level 2) leaves the voice at its starting level and this still answers true.
 func shape(handle: int, volume_scale: float = 1.0, pitch_scale: float = 1.0) -> bool:
-	if not _playing.has(handle):
-		return false
-	if not sink.is_playing(handle):
-		# Ended on its own since the last reap. Released here rather than left for
-		# [member frame], which does not run while the tree is paused.
-		_release(handle)
-		return false
-	var base: Dictionary = _voice_base.get(handle, {"gain_db": 0.0, "pitch": 1.0})
-	sink.shape(
-		handle,
-		_volume_db(float(base["gain_db"]), volume_scale),
-		_pitch(float(base["pitch"]), pitch_scale)
-	)
-	return true
+	return desk != null and desk.shape_voice(handle, volume_scale, pitch_scale)
 
 
 ## What a playing voice is set to, in the sink's units: [code]{volume_db, pitch,
@@ -316,40 +287,6 @@ func voice(handle: int) -> Dictionary:
 	if not _playing.has(handle):
 		return {}
 	return sink.voice(handle)
-
-
-## Hands a voice to a native pass that then writes what [method shape] and [method move] would (GSSimAudioSteps, once a
-## started loop): its player, with the sink's trim in dB, its own gain in dB and its own pitch added to [param levels];
-## null when this manager, its sink or the player is not the stock one.
-func bind_native_voice(handle: int, levels: Array[float]) -> AudioStreamPlayer3D:
-	if not _playing.has(handle) \
-			or GSNativeHooks.overridden(self, GSAudioManager, ["shape", "move", "_pitch", "_volume_db"], "voices"):
-		return null
-	var player := sink.bind_native_voice(handle, levels)
-	var known := _voice_base.has(handle)
-	levels.append(float((_voice_base[handle] as Dictionary)["gain_db"]) if known else 0.0)
-	levels.append(float((_voice_base[handle] as Dictionary)["pitch"]) if known else 1.0)
-	return player
-
-
-## A def's gain plus a caller's linear scale. Zero or below is silence, not log(0).
-static func _volume_db(gain_db: float, volume_scale: float) -> float:
-	return gain_db + (linear_to_db(volume_scale) if volume_scale > 0.0 else -80.0)
-
-
-## The rolled variation times what the caller meant by it, clamped to the range a stream can
-## actually be played at -- past about four times, resampling is an artefact rather than a
-## pitch.
-static func _pitch(rolled: float, pitch_scale: float) -> float:
-	return clampf(rolled * maxf(pitch_scale, 0.01), 0.05, 4.0)
-
-
-func _release(handle: int) -> void:
-	var id: StringName = _playing.get(handle, &"")
-	_playing.erase(handle)
-	_voice_base.erase(handle)
-	if id != &"":
-		_concurrent[id] = maxi(0, int(_concurrent.get(id, 1)) - 1)
 
 
 ## Gets the files behind [param ids] ready before their first play: every variant is loaded and
@@ -385,21 +322,11 @@ func prewarm_pool(kinds: Dictionary = {}, per_frame: int = 2) -> int: # perf-lin
 	for kind: Variant in kinds:
 		_prewarm_kinds[int(kind)] = int(kinds[kind])
 	_prewarm_per_frame = maxi(1, per_frame)
-	return _prewarm_step()
+	return GSSimAudioDesk.prewarm_now(self)
 
 
 var _prewarm_kinds: Dictionary[int, int] = {}
 var _prewarm_per_frame := 2
-
-
-func _prewarm_step() -> int:
-	var budget := _prewarm_per_frame
-	for kind: int in _prewarm_kinds:
-		budget -= sink.prewarm_players(kind, _prewarm_kinds[kind], budget)
-		if budget <= 0:
-			return _prewarm_per_frame
-	_prewarm_kinds.clear()
-	return _prewarm_per_frame - budget
 
 
 ## When (msec) the next full sweep is due while the sink reports what ended ([method GSAudioSink.reports_ended]).

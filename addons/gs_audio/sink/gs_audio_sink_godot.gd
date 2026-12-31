@@ -41,9 +41,9 @@ var bank: Dictionary = {}
 var _free: Array[Node] = []
 var _busy: Dictionary = {}
 var _next := 1
-## Handles that ended since [method take_ended]; bounded, since a sink used without a manager is never drained.
+## Handles that ended since [method take_ended]; GameSpice Sim notes them and starts over past 256, since a sink used without
+## a manager is never drained.
 var _ended := PackedInt64Array()
-const ENDED_MAX := 256
 
 ## Looping copies of streams, keyed by the stream they were made from. See [method _looped].
 var _loop_copies: Dictionary = {}
@@ -359,36 +359,10 @@ static func _wav_frames(wav: AudioStreamWAV) -> int:
 			return int(round(wav.get_length() * float(wav.mix_rate)))
 
 
+## A free player of the kind, a new one within the capacity, else the least important voice of the kind below
+## [param priority]: stopping something more important than what is arriving is worse than not playing it.
 func _take(kind: int, priority: int) -> Node:
-	for i in range(_free.size()):
-		if _kind_of(_free[i]) == kind:
-			return _free.pop_at(i)
-
-	if _free.size() + _busy.size() >= capacity and not _free.is_empty():
-		# Full of idle players of other kinds (a prewarmed pool): swap one for this kind.
-		var idle: Node = _free.pop_back()
-		idle.queue_free()
-	if _free.size() + _busy.size() < capacity:
-		return _make(kind)
-
-	# Steal, but only downwards. Stopping something more important than what is arriving
-	# is worse than not playing the new thing at all.
-	var worst := -1
-	var worst_priority := priority
-	for h in _busy.keys():
-		var entry: Dictionary = _busy[h]
-		if _kind_of(entry["player"]) != kind:
-			continue
-		if int(entry["priority"]) < worst_priority:
-			worst_priority = int(entry["priority"])
-			worst = h
-	if worst < 0:
-		return null
-	var stolen: Node = (_busy[worst] as Dictionary)["player"]
-	_busy.erase(worst)
-	_note_ended(worst)
-	stolen.call("stop")
-	return stolen
+	return GSSimAudioDesk.pool_take(self, kind, priority)
 
 
 ## Creates up to [param limit] idle players of [param kind] now, until [param want] of that kind
@@ -396,76 +370,16 @@ func _take(kind: int, priority: int) -> Node:
 ## creation (an AudioStreamPlayer3D costs several ms on the web and arrived one per sound).
 ## Call it a few per frame from a loading screen. Returns how many it made.
 func prewarm_players(kind: int, want: int, limit: int = 4) -> int:
-	if host == null or not is_instance_valid(host):
-		return 0
-	var have := 0
-	for p: Node in _free:
-		if _kind_of(p) == kind:
-			have += 1
-	for h in _busy.keys():
-		if _kind_of((_busy[h] as Dictionary)["player"]) == kind:
-			have += 1
-	var made := 0
-	while made < limit and have + made < want and _free.size() + _busy.size() < capacity:
-		_free.append(_make(kind))
-		made += 1
-	return made
+	return GSSimAudioDesk.pool_prewarm(self, kind, want, limit)
 
 
-func _make(kind: int) -> Node:
-	var player: Node
-	match kind:
-		GSAudioDef.Kind.POSITIONAL_3D:
-			var p3 := AudioStreamPlayer3D.new()
-			# No area lookup: the default mask asks the physics space which Area3D each voice
-			# is in on every physics tick it plays, and nothing in the family routes audio by area.
-			p3.area_mask = 0
-			player = p3
-		GSAudioDef.Kind.POSITIONAL_2D:
-			player = AudioStreamPlayer2D.new()
-		_:
-			player = AudioStreamPlayer.new()
-	host.add_child(player)
-	player.connect("finished", _on_finished.bind(player))
-	return player
-
-
-func _kind_of(player: Node) -> int:
-	if player is AudioStreamPlayer3D:
-		return GSAudioDef.Kind.POSITIONAL_3D
-	if player is AudioStreamPlayer2D:
-		return GSAudioDef.Kind.POSITIONAL_2D
-	return GSAudioDef.Kind.FLAT
-
-
+## A player ended: back to the pool, or round again for a loop its stream could not be told ([method _looped]).
 func _on_finished(player: Node) -> void:
-	var handle := int(player.get_meta(&"gs_audio_handle", 0))
-
-	# A looping sound whose stream could not be told to loop. It stays busy under the
-	# same handle, so the manager's concurrency count and the caller's handle both stay
-	# right, and it goes round again. See [method _looped].
-	var entry: Dictionary = _busy.get(handle, {})
-	if bool(entry.get("looping", false)) and entry.get("player") == player:
-		player.call("play")
-		return
-
-	_busy.erase(handle)
-	_note_ended(handle)
-	# Returned to the pool rather than freed. The whole reason the pool exists.
-	if not _free.has(player):
-		_free.append(player)
+	GSSimAudioDesk.pool_finished(self, player)
 
 
 func stop(handle: int) -> void:
-	if not _busy.has(handle):
-		return
-	var entry: Dictionary = _busy[handle]
-	var player: Node = entry["player"]
-	_busy.erase(handle)
-	_note_ended(handle)
-	player.call("stop")
-	if not _free.has(player):
-		_free.append(player)
+	GSSimAudioDesk.pool_stop(self, handle)
 
 
 func stop_all() -> void:
@@ -482,13 +396,6 @@ func take_ended() -> PackedInt64Array:
 	if not out.is_empty():
 		_ended = PackedInt64Array()
 	return out
-
-
-## Past [constant ENDED_MAX] the list starts over: the manager's slow sweep finds what it dropped.
-func _note_ended(handle: int) -> void:
-	if _ended.size() >= ENDED_MAX:
-		_ended.clear()
-	_ended.append(handle)
 
 
 func is_playing(handle: int) -> bool:
@@ -520,14 +427,6 @@ func shape(handle: int, volume_db: float, pitch: float) -> void:
 	# The same range the manager clamps a request to: past about four times, resampling is
 	# an artefact rather than a pitch, and zero or below is an engine error.
 	player.set(&"pitch_scale", clampf(pitch, 0.05, 4.0))
-
-
-func bind_native_voice(handle: int, levels: Array[float]) -> AudioStreamPlayer3D:
-	if not _busy.has(handle) \
-			or GSNativeHooks.overridden(self, GSAudioSinkGodot, ["shape", "move", "is_playing"], "sink voices"):
-		return null
-	levels.append(float((_busy[handle] as Dictionary).get("trim_db", 0.0)))
-	return (_busy[handle] as Dictionary)["player"] as AudioStreamPlayer3D
 
 
 ## Read from the player rather than remembered, so it reports what the engine is doing.

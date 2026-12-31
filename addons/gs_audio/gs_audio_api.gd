@@ -54,7 +54,7 @@ extends RefCounted
 # 35: GSAudioFootsteps.gear_of answers a body's gear class when its step plays; GSAudioStock.gear_of_weapon(id).
 # 36: GSShotDef.lift_db and GSAudioDef.ceiling_lift_db: a sound louder than the rest close to the listener.
 # 37: GSShotPlayer.min_lift_db.
-# 38: bind_native_voice on GSAudioManager and the sinks.
+# 38: bind_native_voice on GSAudioManager and the sinks (now inside GameSpice Sim's desk).
 # 39: GSAudioManager.desk, play_at_desk, use_native, shed_far_per_frame, shed_near, far_shed;
 #     GSAudioSinkGodot.load_native_stream(). Runs natively from GameSpice Sim 196.
 # 40: sounds, steps, slides, surf, shots, rooms and ambience run in GameSpice Sim only (208 or newer): without it they are
