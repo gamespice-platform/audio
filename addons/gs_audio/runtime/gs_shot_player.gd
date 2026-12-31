@@ -1,5 +1,5 @@
 class_name GSShotPlayer
-extends Node
+extends GSSimShotPlayerNode
 
 ## Plays a [GSShotDef] as layers: attack, body and the room's tail from the close set, the far set crossfaded in by
 ## distance, all delayed by the speed of sound, with small pitch and gain jitter and never the same variant twice in a
@@ -19,20 +19,11 @@ var _shots: Dictionary = {}
 var _rng := RandomNumberGenerator.new()
 
 
-const _Native := preload("res://addons/gs_audio/core/gs_audio_native.gd")
 const NATIVE_CLASS := &"GSSimShotPlayer"
 
-## gs-sim's player, bound by the first [method register]: it then has the queue, the clock, the last variants and the
-## tail voices. Null without the library: no layer plays.
+## The first registered shot binds the native queue, clock, variant history and tail voices.
 var _native: Object = null
 var _native_busy := false
-
-
-func _bind_native() -> void:
-	if _native == null:
-		_native = _Native.make(NATIVE_CLASS, &"fire", 196)
-		if _native != null:
-			_native.call("bind", self, _rng)
 
 
 ## Seeds the jitter and variant choice, for a reproducible mix.
@@ -52,22 +43,12 @@ func register(shot: GSShotDef) -> GSResult:
 	var ok := shot.validate()
 	if not ok.ok:
 		return ok.wrap("registering shot '%s'" % shot.id)
-	var tail_bus := GSAudioEnclosure.BUS if enclosure != null else &"SFX"
 	if enclosure != null:
 		var made := enclosure.ensure_bus()
 		if not made.ok:
 			return made
-	if shot.max_distance > 100.0:
-		shot.lift_db = maxf(shot.lift_db, min_lift_db)
-	for d in shot.defs(tail_bus):
-		var _added := manager.catalogue.add(d)
-	_shots[shot.id] = shot
-	_bind_native()
-	if _native != null:
-		var counts := {}
-		for layer in shot.layer_names():
-			counts[layer] = shot.layer(layer).size()
-		_native.call("add_shot", shot.id, counts)
+	if not register_layers(shot):
+		return GSResult.fail(GSError.CODE_STATE, "the shot player could not register its layers")
 	return GSResult.success(shot.id)
 
 
@@ -108,16 +89,6 @@ func advance(delta: float) -> void:
 		_native_busy = _native.call("advance", delta)  # perf-lint: allow dynamic_call the library has no script type
 
 
-func _process(delta: float) -> void:
-	advance(delta)
-	if not _warm_paths.is_empty():
-		_warm_slice()
-	# An extension may count on its own [method advance] every frame, so only the plain player sleeps.
-	if not _native_busy and _warm_paths.is_empty() and get_script() == GSShotPlayer:
-		_asleep = true
-		set_process(false)
-
-
 ## Whether the player stopped its own frame for want of anything to do; a game's own `set_process(false)` is left as it is.
 var _asleep := false
 
@@ -151,16 +122,6 @@ func warm_shot(shot: GSShotDef) -> int:
 	if queued_now > 0:
 		_wake()
 	return queued_now
-
-
-func _warm_slice() -> void:
-	if manager == null or manager.sink == null:
-		_warm_paths.clear()
-		return
-	var until := Time.get_ticks_usec() + int(warm_msec * 1000.0)
-	while not _warm_paths.is_empty() and Time.get_ticks_usec() < until:
-		_warm_one[0] = _warm_paths.pop_front()
-		var _n := manager.sink.warm(_warm_one)
 
 
 ## Files still waiting to be loaded by [method warm_shot].
