@@ -99,12 +99,6 @@ var _wet: Dictionary[Variant, bool] = {}
 
 # body -> {last: Vector3, travelled: float, air: float, grounded: bool, surface: StringName, opts}
 ## When set, a body on a surf ramp makes no steps or landings ([GSAudioSurf] plays its glide).
-var surf_rules: GSAudioSurfRules = null:
-	set(value):
-		surf_rules = value
-		if _native != null:
-			_bind_surf()
-
 var _bodies: Dictionary = {}
 ## The read-only empty state a missing body looks up as (no fresh dictionary per call).
 const _NONE := {}
@@ -240,9 +234,9 @@ func _bind_native() -> void:
 func _bind_surf() -> void:
 	var ask: Variant = null
 	if surf_rules != null:
-		ask = surf_rules.native_probe()
+		ask = (surf_rules as GSAudioSurfRules).native_probe()
 		if ask == null:
-			ask = surf_rules.is_surfing
+			ask = Callable(surf_rules, &"is_surfing")
 	_native.call(&"steps_setup", surf_rules, ask)
 
 
