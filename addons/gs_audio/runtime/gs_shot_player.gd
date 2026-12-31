@@ -19,8 +19,6 @@ var _shots: Dictionary = {}
 var _rng := RandomNumberGenerator.new()
 
 
-const NATIVE_CLASS := &"GSSimShotPlayer"
-
 ## The first registered shot binds the native queue, clock, variant history and tail voices.
 var _native: Object = null
 var _native_busy := false
@@ -67,37 +65,21 @@ func plan(id: StringName, at: Vector3, suppressed := false, volume_scale := 1.0)
 
 ## Plays a shot: returns the number of layers started or queued, failing when layers are off or the shot unknown.
 func fire(id: StringName, at: Vector3, suppressed := false, volume_scale := 1.0) -> GSResult:
-	if not rules.layers:
+	var played := fire_layers(id, at, suppressed, volume_scale)
+	if played >= 0:
+		return GSResult.success(played)
+	if played == -1:
 		return GSResult.fail(GSError.CODE_UNSUPPORTED, "layered shots are off", "snd_shot_layers 0")
-	if not _shots.has(id) or manager == null:
-		return GSResult.fail(GSError.CODE_INVALID, "unknown shot '%s'" % id)
-	if _native == null:
-		return GSResult.fail(GSError.CODE_UNSUPPORTED, "layered shots need the GameSpice Sim library")
-	return GSResult.success(_native_fire(id, at, suppressed, volume_scale))
+	return GSResult.fail(GSError.CODE_INVALID, "unknown shot '%s'" % id)
 
 
-# native-twin: GSSimShotPlayer.fire
-func _native_fire(id: StringName, at: Vector3, suppressed: bool, volume_scale: float) -> int:
-	_wake()
-	return _native.call("fire", id, at, suppressed, volume_scale)  # perf-lint: allow dynamic_call the library has no script type
-
-
-# native-twin: GSSimShotPlayer.advance
 ## Plays the layers whose delay is up.
 func advance(delta: float) -> void:
-	if _native != null:
-		_native_busy = _native.call("advance", delta)  # perf-lint: allow dynamic_call the library has no script type
+	advance_layers(delta)
 
 
 ## Whether the player stopped its own frame for want of anything to do; a game's own `set_process(false)` is left as it is.
 var _asleep := false
-
-
-## Resumes the frame this player stopped for want of work.
-func _wake() -> void:
-	if _asleep:
-		_asleep = false
-		set_process(true)
 
 
 ## Files of shots queued by [method warm_shot], loaded a slice per frame.
@@ -120,7 +102,7 @@ func warm_shot(shot: GSShotDef) -> int:
 				_warm_paths.append(path)
 				queued_now += 1
 	if queued_now > 0:
-		_wake()
+		wake()
 	return queued_now
 
 

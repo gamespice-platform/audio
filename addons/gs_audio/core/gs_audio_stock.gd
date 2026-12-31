@@ -48,41 +48,6 @@ const GEAR_IDS := {
 	&"heavy": [&"gear_heavy", &"gear_heavy_own"], &"melee": [&"gear_melee", &"gear_melee_own"],
 }
 
-## Words a map, a material, a texture path or an imported `$surfaceprop` is likely to use, folded onto a surface
-## that has files. In priority order: the first word a longer name contains wins.
-const ALIASES := {
-	"water": &"water", "slosh": &"water", "wade": &"water",
-	"grate": &"grate", "grating": &"grate", "chainlink": &"grate", "vent": &"grate", "duct": &"grate",
-	"catwalk": &"grate",
-	"sandstone": &"concrete",
-	"snow": &"snow", "ice": &"snow",
-	"carpet": &"carpet", "rug": &"carpet", "fabric": &"carpet", "cloth": &"carpet", "foam": &"carpet",
-	"rubber": &"carpet", "linoleum": &"carpet", "mattress": &"carpet", "mat": &"carpet",
-	"gravel": &"gravel", "pebble": &"gravel",
-	"sand": &"sand",
-	"mud": &"mud", "muck": &"mud", "slime": &"mud",
-	"dirt": &"dirt", "earth": &"dirt", "soil": &"dirt",
-	"grass": &"grass", "lawn": &"grass", "turf": &"grass", "leaves": &"grass", "foliage": &"grass",
-	"moss": &"grass", "field": &"grass",
-	"wood": &"wood", "plank": &"wood", "floorboard": &"wood", "parquet": &"wood", "deck": &"wood",
-	"gym": &"wood", "stage": &"wood", "cardboard": &"wood",
-	"metal": &"metal", "steel": &"metal", "iron": &"metal", "tin": &"metal", "computer": &"metal",
-	"tile": &"tile", "ceramic": &"tile", "porcelain": &"tile", "glass": &"tile", "marble": &"tile",
-	"concrete": &"concrete", "stone": &"concrete", "rock": &"concrete", "asphalt": &"concrete",
-	"road": &"concrete", "brick": &"concrete", "cement": &"concrete", "pavement": &"concrete",
-	"sidewalk": &"concrete", "kerb": &"concrete", "curb": &"concrete", "roof": &"concrete",
-	"plaster": &"concrete",
-}
-
-# Short words that sit inside unrelated ones: these name a surface only as a word of their own, or as its start.
-const _WHOLE_WORDS: Array[String] = ["mat", "tin", "rug", "gym", "water", "wade", "slosh"]
-const _WORD_STARTS: Array[String] = ["ice", "vent", "duct", "mud"]
-
-# Surfaces with no slide loop of their own.
-const _SLIDE_AS := {
-	&"grate": &"metal", &"dirt": &"grass", &"gravel": &"grass", &"sand": &"grass", &"mud": &"grass",
-	&"tile": &"concrete", &"water": &"generic",
-}
 const _SLIDE_SURFACES: Array[StringName] = [&"concrete", &"wood", &"grass", &"snow", &"carpet", &"metal"]
 
 ## Ambience beds, each a seamless 32 s loop at -24 LUFS.
@@ -153,53 +118,10 @@ static func moods_directory() -> String:
 	return resolve("moods/moods.json").get_base_dir()
 
 
-## Answers by name, so the per-step collider lookup stops rescanning every alias.
-static var _surface_memo: Dictionary = {}
-
-
 ## A surface name from anything: a canonical one, an alias, or a longer name containing one
 ## ("Floor_Wood_02", "snowbank", "metal/metalgrate013a"). `water` for water. Empty when nothing matches.
 static func surface_of(name: String) -> StringName:
-	var hit: Variant = _surface_memo.get(name)
-	if hit != null:
-		return hit
-	var found := _surface_scan(name)
-	if _surface_memo.size() >= 4096:
-		_surface_memo.clear()
-	_surface_memo[name] = found
-	return found
-
-
-static func _surface_scan(name: String) -> StringName:
-	var low := name.to_lower()
-	if low.is_empty():
-		return &""
-	if ALIASES.has(low):
-		return ALIASES[low]
-	var words := _words(name)
-	for k: String in ALIASES:
-		if not low.contains(k):
-			continue
-		if _WHOLE_WORDS.has(k):
-			if words.has(k):
-				return ALIASES[k]
-		elif _WORD_STARTS.has(k):
-			for w in words:
-				if w.begins_with(k):
-					return ALIASES[k]
-		else:
-			return ALIASES[k]
-	return &""
-
-
-# "Metal/IceFloor_02" as ["metal", "ice", "floor"].
-static func _words(name: String) -> PackedStringArray:
-	var snake := name.to_snake_case()
-	var spaced := ""
-	for i in snake.length():
-		var c := snake[i]
-		spaced += c if c >= "a" and c <= "z" else " "
-	return spaced.split(" ", false)
+	return GSSimSoundAnswers.surface_of(name)
 
 
 ## The sound id for a surface at a walk; an unknown one walks on concrete.
@@ -210,9 +132,7 @@ static func footstep_id(surface: StringName) -> StringName:
 
 ## The slide loop for a surface; anything without its own is the generic ground scrape.
 static func slide_id(surface: StringName) -> StringName:
-	var s := surface_of(String(surface))
-	s = _SLIDE_AS.get(s, s)
-	return StringName(SLIDE_PREFIX + String(s if s != &"" else &"generic"))
+	return GSSimSoundAnswers.slide_id(surface)
 
 
 ## One looping def per surface plus `slide_generic` (CC0 scrapes, `stock/CREDITS.md`).
@@ -317,29 +237,13 @@ static func surface_ids(surface: StringName, catalogue: GSAudioCatalogue) -> Arr
 
 ## A gear class's ids for another body and for the local one; a game's own class is gear_<class> and gear_<class>_own.
 static func gear_ids(kind: StringName) -> Array[StringName]:
-	var ids: Array[StringName] = [StringName("gear_%s" % kind), StringName("gear_%s_own" % kind)]
-	return ids
-
-
-# Words of a weapon id that name its gear class; "rifle" covers everything slung.
-const _WEAPON_GEAR := {
-	&"melee": "knife axe dagger hammer hatchet mallet pickaxe shiv spade shovel fists bat crowbar machete sword katana melee",
-	&"pistol": "pistol revolver derringer deagle glock usp sidearm",
-	&"heavy": "lmg minigun launcher m79 m249 rocket",
-	&"rifle": "rifle carbine bullpup smg shotgun spas sniper marksman dmr m4 m4a1 ak ak47 vss awp mp5 p90 ump45 mac10 famas galil aug scout m3 xm1014 beamer",
-}
+	return GSSimSoundAnswers.gear_ids(kind)
 
 
 ## The gear class a weapon id is carried as (`zz_lmg` is heavy), or empty when its words name none, which
 ## [member GSAudioFootsteps.gear_of] reads as "the body's usual gear".
 static func gear_of_weapon(id: StringName) -> StringName:
-	var words := String(id).to_lower().split("_", false)
-	for kind: StringName in _WEAPON_GEAR:
-		var known: PackedStringArray = String(_WEAPON_GEAR[kind]).split(" ")
-		for word in words:
-			if known.has(word):
-				return kind
-	return &""
+	return GSSimSoundAnswers.gear_of_weapon(id)
 
 
 ## Per gear class: `gear_<c>` for other bodies (short range, first to be given up, a few at once) and

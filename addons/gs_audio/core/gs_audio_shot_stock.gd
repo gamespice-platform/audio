@@ -16,7 +16,7 @@ static func directory() -> String:
 
 
 static func id_of(weapon_class: StringName) -> StringName:
-	return StringName(PREFIX + String(weapon_class))
+	return GSSimSoundAnswers.shot_id(weapon_class)
 
 
 ## The stock shot for [param weapon_class], or null for an unknown class. Its suppressed layers are the shared pistol set.

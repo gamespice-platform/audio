@@ -77,14 +77,12 @@ const SPEED_OF_SOUND := 343.0
 
 ## Seconds before a shot [param metres] away is heard; 0 when [member delay] is off. Capped at 2.5 s.
 func delay_for(metres: float) -> float:
-	return minf(metres / SPEED_OF_SOUND, 2.5) if delay else 0.0
+	return GSSimSoundAnswers.shot_delay(metres) if delay else 0.0
 
 
 ## The close-set and far-set weights at [param metres]: equal power, so the crossfade holds its loudness.
 func weights(metres: float) -> Vector2:
-	var span := maxf(far_metres - near_metres, 0.001)
-	var t := clampf((metres - near_metres) / span, 0.0, 1.0)
-	return Vector2(cos(t * PI * 0.5), sin(t * PI * 0.5))
+	return GSSimSoundAnswers.shot_weights(metres, near_metres, far_metres)
 
 
 ## Name, default, range and description of each cvar. A "max" of INF is no upper bound; a switch stays 0 to 1.
