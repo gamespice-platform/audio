@@ -418,22 +418,7 @@ var _sweep_at_ms := 0
 ## Passing the id that is already playing does nothing at all, which is what a caller that
 ## sets the music from a state machine every frame needs.
 func play_music(id: StringName, fade_seconds: float = 1.0) -> int:
-	# A refused start (content not here yet, voices full) is asked again by the next call.
-	if id == _music_id and (id == &"" or _music_handle != 0):
-		return _music_handle
-	var previous := _music_id
-
-	if _music_handle != 0:
-		_fade_out(_music_handle, fade_seconds)
-
-	_music_id = id
-	_music_handle = _start(id, Vector3.ZERO, false, 1.0) if id != &"" else 0
-	if _music_handle != 0 and fade_seconds > 0.0:
-		_fade_in(_music_handle, fade_seconds)
-
-	if previous != id:
-		music_changed.emit(previous, id)
-	return _music_handle
+	return GSSimAudioDesk.music(self, id, fade_seconds)
 
 
 func stop_music(fade_seconds: float = 1.0) -> void:
@@ -453,74 +438,38 @@ var _duck_holders: Dictionary = {}
 
 
 func duck(holder: StringName) -> void:
-	_duck_holders[holder] = true
-	_apply_duck()
+	GSSimAudioDesk.duck(self, holder, true)
 
 
 func unduck(holder: StringName) -> void:
-	_duck_holders.erase(holder)
-	_apply_duck()
+	GSSimAudioDesk.duck(self, holder, false)
 
 
 func is_ducked() -> bool:
 	return not _duck_holders.is_empty()
 
 
-func _apply_duck() -> void:
-	var want := not _duck_holders.is_empty()
-	if want == _ducked:
-		return
-	_ducked = want
-	if not GSAudioSink.device_present() or mixer == null:
-		return
-	var idx := AudioServer.get_bus_index(String(mixer.bus_names[1]) if mixer.bus_names.size() > 1 else "Music")
-	if idx < 0:
-		return
-	var base := mixer.db_for(mixer.bus_names[1] if mixer.bus_names.size() > 1 else &"Music")
-	var target := base + (mixer.duck_db if want else 0.0)
-	_tween_duck(idx, target, mixer.duck_attack if want else mixer.duck_release)
-
-
 var _duck_tween: Tween = null
 
 
-## One ramp at a time: an older, longer release left running would write over a new duck.
-# hot-script: runs only when a duck starts or lifts, never per frame
+func _apply_duck() -> void:
+	GSSimAudioDesk.apply_duck(self)
+
+
 func _tween_duck(idx: int, target: float, seconds: float) -> void:
-	if _duck_tween != null:
-		_duck_tween.kill()
-	_duck_tween = create_tween()
-	_duck_tween.tween_method(
-		func(v: float) -> void: AudioServer.set_bus_volume_db(idx, v),
-		AudioServer.get_bus_volume_db(idx),
-		target,
-		seconds
-	)
+	GSSimAudioDesk.tween_duck(self, idx, target, seconds)
 
 
 func _fade_in(handle: int, seconds: float) -> void:
-	# The sink owns the player, so a fade is expressed as what the manager can do: nothing
-	# on a null sink, and a bus-independent volume ramp on a real one. A game that wants
-	# sample-accurate fades wants a stem player, which is a different thing and is listed
-	# under what is deliberately not here.
-	if seconds <= 0.0 or not sink is GSAudioSinkGodot:
-		return
-	_ramp(handle, -40.0, 0.0, seconds)
+	GSSimAudioDesk.fade(self, handle, seconds, true)
 
 
 func _fade_out(handle: int, seconds: float) -> void:
-	if seconds <= 0.0 or not sink is GSAudioSinkGodot:
-		sink.stop(handle)
-		_release(handle)
-		return
-	_ramp(handle, 0.0, -40.0, seconds)
-	# A method Callable, not a lambda: the engine drops it if this node is freed first.
-	get_tree().create_timer(seconds).timeout.connect(_finish_fade.bind(handle))
+	GSSimAudioDesk.fade(self, handle, seconds, false)
 
 
 func _finish_fade(handle: int) -> void:
-	sink.stop(handle)
-	_release(handle)
+	GSSimAudioDesk.finish_fade(self, handle)
 
 
 func _ramp(_handle: int, _from_db: float, _to_db: float, _seconds: float) -> void:
