@@ -8,9 +8,6 @@ extends GSSimAmbienceNode
 const CHANNEL := "audio.ambience"
 const ID_PREFIX := "ambience/"
 const RETRY_SECONDS := 2.0
-## GameSpice Sim's frame of a layer: level, fades, voices and timers in one call. It asks [method _apply_mood] and
-## [method _tick_oneshots] when there is something for them to do. Without the library the layer is silent.
-const NATIVE_CLASS := &"GSSimAmbience"
 
 signal mood_changed(from_id: StringName, to_id: StringName)
 signal oneshot_played(mood_id: StringName, file: String, position: Vector3)
@@ -46,7 +43,8 @@ var _last_shot := {}
 var _registered := {}
 # When a mood whose beds all failed to start may try again, so a missing catalogue is not retried every frame.
 var _retry_at := 0.0
-var _native: Object = ClassDB.instantiate(NATIVE_CLASS)
+## GameSpice Sim's frame of a layer: level, fades, voices, mood changes and one-shots in one call.
+var _native := GSSimAmbience.new()
 
 
 func _init() -> void:
@@ -118,20 +116,7 @@ func set_mood(id: StringName) -> GSResult:
 
 ## The mood the config lets play: its override, else the request if allowed, else the default.
 func effective_mood() -> StringName:
-	var forced := StringName(config.mood)
-	if forced != &"" and _moods.has(forced):
-		return forced
-	var allowed := config.allowed()
-	if _indoors and config.follow_indoors and indoor_mood != &"" and _moods.has(indoor_mood) and (allowed.is_empty() or String(indoor_mood) in allowed):
-		return indoor_mood
-	if _requested != &"" and (allowed.is_empty() or String(_requested) in allowed):
-		return _requested
-	if default_mood != &"" and _moods.has(default_mood) and (allowed.is_empty() or String(default_mood) in allowed):
-		return default_mood
-	for a in allowed:
-		if _moods.has(StringName(a)):
-			return StringName(a)
-	return &""
+	return _pick_mood()
 
 
 func mood() -> StringName:
@@ -189,8 +174,8 @@ func _exit_tree() -> void:
 func advance(delta: float) -> void:
 	if manager == null:
 		manager = GSRegistry.get_node_service(GSAudioManager.SERVICE) as GSAudioManager
-	if manager != null and _native != null:
-		_native.mood_step(self, delta) # perf-lint: allow dynamic_call the library has no script type
+	if manager != null:
+		_native.mood_step(self, delta)
 
 
 func describe() -> Dictionary:

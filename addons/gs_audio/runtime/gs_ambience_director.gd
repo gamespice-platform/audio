@@ -32,7 +32,7 @@ var use_stock := true
 
 var rules: GSAmbienceRules = GSAmbienceRules.new()
 
-static var _ear: Object = preload("res://addons/gs_audio/core/gs_audio_native.gd").make(&"GSSimAudioEar", &"follow_roof", 401)
+static var _ear := GSSimAudioEar.new()
 
 var _store: Object = null
 var _user_on := true
@@ -143,8 +143,7 @@ func indoor_mood_for_map() -> StringName:
 ## Once a frame with the listener's eye: under a roof the layer crosses to the indoor mood and back.
 # native-twin: GSSimAudioEar.follow_roof
 func follow_roof(delta: float, eye: Vector3, space: PhysicsDirectSpaceState3D, world_mask: int) -> void:
-	if _ear != null:
-		_ear.follow_roof(self, delta, eye, space, world_mask)
+	_ear.follow_roof(self, delta, eye, space, world_mask)
 
 
 ## The server's rules and the player's own sliders, multiplied: a player can only turn the server's

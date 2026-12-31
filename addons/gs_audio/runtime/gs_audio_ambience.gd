@@ -68,7 +68,7 @@ var _current: StringName = &""
 var _voices: Dictionary = {}
 var _since_check := 0.0
 var _stopped := false
-var _native: Object = ClassDB.instantiate(GSAmbience.NATIVE_CLASS)
+var _native := GSSimAmbience.new()
 
 
 ## The map's bed. Called on every map load; an empty id plays [member fallback_bed]. [param map_level]
@@ -124,21 +124,11 @@ func stop(fade: float = -1.0) -> void:
 
 ## The bed that should be playing at a point: the best zone containing it, else the map's.
 func bed_at(point: Vector3) -> StringName:
-	var best: Dictionary = {}
-	for z in _zones:
-		if (z["box"] as AABB).has_point(point):
-			if best.is_empty() or int(z["priority"]) > int(best["priority"]):
-				best = z
-	if not best.is_empty():
-		return best["bed"]
-	var bed := _map_bed if _map_bed != &"" else fallback_bed
-	if bed == BIRD_BED and not (birds or _map_lively or _profile_lively):
-		return CALM_BED
-	return bed
+	return _bed_for(point)
 
 
 func _gain() -> float:
-	return level * drive * (_map_level if _map_level >= 0.0 else _profile_level)
+	return _bed_gain()
 
 
 func describe() -> Dictionary:
