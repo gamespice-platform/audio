@@ -4,11 +4,6 @@ extends RefCounted
 ## PCM starts in microseconds. Without threads (web) [method pump] slices it per frame for [member slice_usec], capped at [constant WEB_BUDGET_BYTES].
 ## Its own script so the sink never names itself statically; one cache per process, shared by path through [method copy_for].
 
-const CHUNK := 4096
-
-## Decodes running at once: the worker pool is shared with whatever else the game threads.
-const JOBS := 2
-
 ## Key (a stream's path) -> its decoded [AudioStreamWAV].
 static var _copies: Dictionary = {}
 ## Every decoded copy, so a player knows to make up [constant HEADROOM_DB].
@@ -28,10 +23,6 @@ static var _pumping := false
 static var slice_always := false
 ## Without threads: game-thread time [method pump] may spend a frame, in microseconds.
 static var slice_usec := 1500
-## Without threads: decodes waiting at most; a further sound plays compressed until one is done.
-const SLICE_QUEUE := 48
-## Frames decoded per step of a slice: small enough that one step stays well under the slice.
-const SLICE_CHUNK := 2048
 ## Without threads, the held copies never pass this, whatever a caller's budget.
 const WEB_BUDGET_BYTES := 24 * 1024 * 1024
 
@@ -64,42 +55,11 @@ static func copy_for(key: String, stream: AudioStream, max_seconds: float = 4.0,
 	return GSSimShotFrame.pcm_copy_for(key, stream, max_seconds, budget_bytes)
 
 
-## Without threads: books [param key] for [method pump]; the decoder is set up there, not here,
-## so the play that asked pays nothing more than its own start.
-static func _queue_slice(key: String, stream: AudioStream, rate: int, cost: int) -> void:
-	if _slices.size() >= SLICE_QUEUE:
-		return
-	_slices[key] = [null, [], int(ceil(stream.get_length() * float(rate))), rate, cost, stream, 0]
-	_bytes += cost
-	if not _pumping:
-		var tree := Engine.get_main_loop() as SceneTree
-		if tree != null:
-			tree.process_frame.connect(pump)
-			_pumping = true
-
-
 ## Without threads: decodes the queued sounds, oldest first, for at most [param usec] microseconds
 ## ([member slice_usec] when negative; at least one step). Runs once a frame on its own while any
 ## are queued; a suite calls it with a large [param usec] to finish them now.
 static func pump(usec: int = -1) -> void:
 	GSSimShotFrame.pcm_pump(usec)
-
-
-static func _drop_slice(key: String, skip: bool) -> void:
-	var job: Array = _slices[key]
-	_slices.erase(key)
-	_bytes -= int(job[4])
-	if skip:
-		_skipped[key] = true
-
-
-static func _stop_pump() -> void:
-	if not _pumping:
-		return
-	_pumping = false
-	var tree := Engine.get_main_loop() as SceneTree
-	if tree != null and tree.process_frame.is_connected(pump):
-		tree.process_frame.disconnect(pump)
 
 
 ## [param frames] (a decoder's float pairs) as a half-scale 16-bit copy, built by engine calls only (no
@@ -157,48 +117,7 @@ static func _warm_tick() -> void:
 ## One round of [method warm]: handles queued items for [param usec] microseconds (0: all; at least one), in order.
 ## Runs once a frame on its own; a suite calls it to finish now.
 static func warm_step(usec: int) -> void:
-	collect(false)
-	var until := Time.get_ticks_usec() + usec
-	var i := 0
-	while i < _warm.size():
-		var row: Array = _warm[i]
-		var key: String = row[0]
-		if _copies.has(key) or _skipped.has(key):
-			_warm_finish(i, _copies.has(key))
-			continue
-		if _jobs.has(key) or _slices.has(key):
-			i += 1  # decoding; collected or pumped elsewhere
-			continue
-		var stream := row[1] as AudioStream
-		if stream == null:
-			var resolver: Callable = row[2]
-			stream = resolver.call(key) as AudioStream if resolver.is_valid() else null
-			if stream == null:
-				_warm_finish(i, false)
-				continue
-			row[1] = stream
-		var sliced := slice_always or not threaded()
-		if (sliced and _slices.size() >= SLICE_QUEUE) or (not sliced and _jobs.size() >= JOBS):
-			i += 1  # no room yet: the next frame's turn
-		else:
-			var _s := copy_for(key, stream, float(row[3]), int(row[4]))
-			if _jobs.has(key) or _slices.has(key):
-				i += 1
-			else:
-				_warm_finish(i, _copies.has(key))  # taken at once, or refused (too long, over budget)
-		if usec > 0 and Time.get_ticks_usec() >= until:
-			break
-	if _warm.is_empty() and _warm_connected:
-		_warm_connected = false
-		var tree := Engine.get_main_loop() as SceneTree
-		if tree != null and tree.process_frame.is_connected(_warm_tick):
-			tree.process_frame.disconnect(_warm_tick)
-
-
-static func _warm_finish(index: int, copied: bool) -> void:
-	_warm.remove_at(index)
-	if copied:
-		_warm_kept += 1
+	GSSimShotFrame.pcm_warm_step(usec)
 
 
 ## True for a copy [method copy_for] handed out, which plays [constant HEADROOM_DB] louder.
@@ -215,7 +134,7 @@ static func collect(wait: bool) -> void:
 static func clear() -> void:
 	collect(true)
 	_slices.clear()
-	_stop_pump()
+	pump(0)  # nothing left to decode: it leaves the frame
 	_copies.clear()
 	_is_copy.clear()
 	_skipped.clear()

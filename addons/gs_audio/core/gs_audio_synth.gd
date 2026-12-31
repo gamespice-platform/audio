@@ -40,11 +40,6 @@ const _Lazy := preload("gs_audio_synth_lazy.gd")
 ## of RAM per id is a placeholder that changes how the game runs.
 const RATE := 22050
 
-## GameSpice Sim's sample loop, the only one [method _fill] has.
-const NATIVE_CLASS := &"GSSimSynth"
-const _Native := preload("res://addons/gs_audio/core/gs_audio_native.gd")
-static var _native: Object
-
 ## The voices this ships, chosen to cover the catalogues that already exist in this family
 ## rather than to be a general instrument set.
 ##
@@ -135,45 +130,8 @@ static func bake(
 	attack_seconds: float = 0.004,
 	salt: int = 0
 ) -> AudioStreamWAV:
-	var frames := _frames_for(seconds)
-	var data := PackedByteArray()
-	data.resize(frames * 2)
-	_fill(data, 0, frames, 0.0, frames, [from_hz, to_hz, seconds, amplitude, noise, attack_seconds], salt)
-	return _wav_of(data)
-
-
-## Frames in a bake [param seconds] long (clamped; see [method voice]).
-static func _frames_for(seconds: float) -> int:
-	return maxi(1, int(clampf(seconds, 0.005, 4.0) * float(RATE)))
-
-
-## Samples [code][start, end)[/code] of a bake of [param frames] frames into [param data], for the recipe row [param r]
-## ([constant RECIPES]' layout). Returns the oscillator phase after them, which the next slice starts from: a bake in
-## slices ([member lazy]) is the one-shot bake to the bit. [param data] is refilled in place, as callers hold it; without
-## GameSpice Sim it stays silent.
-# native-twin: GSSimSynth.fill
-static func _fill(data: PackedByteArray, start: int, end: int, phase: float, frames: int, r: Array, salt: int) -> float:
-	if _native == null:
-		_native = _Native.make(NATIVE_CLASS, &"fill", 174)
-	if _native == null:
-		return phase
-	# perf-lint: allow dynamic_call the class exists only with gs-sim installed
-	var out: Array = _native.call(&"fill", data, start, end, phase, frames, RATE, PackedFloat64Array(r), salt)
-	if out.is_empty():
-		return phase
-	data.clear()
-	data.append_array(out[0])
-	return out[1]
-
-
-## [param data] (16-bit little-endian mono at [constant RATE]) as a stream.
-static func _wav_of(data: PackedByteArray) -> AudioStreamWAV:
-	var stream := AudioStreamWAV.new()
-	stream.format = AudioStreamWAV.FORMAT_16_BITS
-	stream.mix_rate = RATE
-	stream.stereo = false
-	stream.data = data
-	return stream
+	return GSSimSynth.bake(
+		PackedFloat64Array([from_hz, to_hz, seconds, amplitude, noise, attack_seconds]), salt, RATE)
 
 
 ## [param samples] (-1..1, mono, at [constant RATE]) as a 16-bit [AudioStreamWAV]: what a game's own
@@ -223,12 +181,16 @@ static func _stock_or_voice(kind: int, salt: int, stock: bool, r: Array = []) ->
 
 ## The stock recording standing in for [param kind] (see [method _stock_or_voice]), or null.
 static func _stock_file(kind: int, salt: int, stock: bool) -> AudioStream:
-	if not stock or not STOCK_VOICES.has(kind):
-		return null
-	var path := "%s%s_%d.ogg" % [STOCK_DIR, STOCK_VOICES[kind], absi(salt) % STOCK_VARIANTS]
-	if not ResourceLoader.exists(path):
+	var path := _stock_path(kind, salt, stock)
+	if path.is_empty() or not ResourceLoader.exists(path):
 		return null
 	return load(path) as AudioStream
+
+
+static func _stock_path(kind: int, salt: int, stock: bool) -> String:
+	if not stock or not STOCK_VOICES.has(kind):
+		return ""
+	return "%s%s_%d.ogg" % [STOCK_DIR, STOCK_VOICES[kind], absi(salt) % STOCK_VARIANTS]
 
 
 ## Bank entries are baked lazily: [method bank] returns not-yet-baked entries (core/gs_audio_synth_lazy.gd) at once
