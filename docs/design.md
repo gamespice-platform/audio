@@ -84,13 +84,13 @@ Footsteps, slides, surf, layered shots, the room's rays and the ambience run in 
 
 | Class | A subclass may override |
 | --- | --- |
-| `GSAudioFootsteps` | `stepped`, `surface_under`, `_step`, `_land`, `_gear_step`, every property |
+| `GSAudioFootsteps` | `stepped`, `surface_under`, `_step`, `_land`, `_gear_step`, `_on_splash`, every property |
 | `GSAudioSlide` | `slide_started`, `slide_stopped`, `surface_under`, `_sound_for`, `_sound_ids`, `_shape`, `_stop` |
 | `GSAudioSurf` | the same and `_is_surfer` |
 | `GSAudioSurfRules` | `shape`, `is_surfing`, every property and cvar |
 | `GSAudioEnclosure` | `class_changed`, every property |
 
-Overriding a loop's curve (`_shape`, or `shape` of the rules) makes Rust hand every sliding body to `_on_slide`, which asks the override. Overriding a step's sound (`_step`, `_land`, `_gear_step`, `_on_splash`) makes Rust call `_on_step` and `_on_splash` instead of playing it.
+The underscored methods are not declared in the stock scripts, so an override cannot call `super`. Rust calls the ones a subclass declares, for the bodies that need them, and does the rest itself.
 
 ### The sound desk (API level 39)
 
@@ -105,7 +105,7 @@ A start runs in Rust from the id to the player: the def, the cooldown and caps, 
 - `shed_far_per_frame` and `shed_near` let a game refuse distant sounds while it is behind; only the desk reads them, and `far_shed` counts what they refused.
 - Without the library no sound starts: `play` answers 0.
 
-With GameSpice Sim API level 174 a playing slide or surf loop is carried in Rust as well: the ground's surface, the level, the pitch and the player's position. The script starts a loop, stops it and swaps it when the surface changes. Overriding `_ride` or `surface_under` of the loop, `shape`, `move`, `_pitch` or `_volume_db` of the manager, or `shape`, `move` or `is_playing` of the Godot sink keeps every tick in script, and so does a sink whose `bind_native_voice` answers null. Footsteps get their surface with the step unless `surface_under` is overridden.
+With GameSpice Sim API level 174 a playing slide or surf loop is carried in Rust as well: the ground's surface, the level, the pitch and the player's position. It also starts, stops and swaps the loop. An overridden `surface_under` of the loop, or `shape` or `move` of the manager or sink, is called for each loop. Footsteps get their surface with the step unless `surface_under` is overridden.
 
 ## Deliberately not here
 
