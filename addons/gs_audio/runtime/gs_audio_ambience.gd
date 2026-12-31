@@ -141,54 +141,6 @@ func _gain() -> float:
 	return level * drive * (_map_level if _map_level >= 0.0 else _profile_level)
 
 
-func _choose() -> void:
-	if _stopped:
-		return
-	var at := manager.listener_position if manager != null else Vector3.ZERO
-	if listener != null and is_instance_valid(listener) and listener.is_inside_tree():
-		at = listener.global_position
-	var want := bed_at(at)
-	if want != _current:
-		_switch(want, fade_seconds)
-		return
-	# Still the same bed: make sure it is actually playing (stolen, or a sink that came up late).
-	if _current != &"" and manager != null and _handle_of(_current) == 0:
-		_start(_current, fade_seconds)
-
-
-func _switch(to: StringName, fade: float) -> void:
-	var from := _current
-	_current = to
-	for h: int in _voices.keys():
-		_voices[h]["target"] = 0.0
-	if to != &"":
-		_start(to, fade if fade >= 0.0 else fade_seconds)
-	if from != to:
-		bed_changed.emit(from, to)
-		GSLog.debug(CHANNEL, "ambience", {"from": String(from), "to": String(to)})
-
-
-func _start(id: StringName, fade: float) -> void:
-	if manager == null:
-		return
-	var existing := _handle_of(id)
-	if existing != 0:
-		_voices[existing]["target"] = 1.0
-		return
-	var start := 0.0 if fade > 0.0 else 1.0
-	var h := manager.play(id, maxf(start, 0.001) * _gain())
-	if h == 0:
-		return
-	_voices[h] = {"id": id, "gain": start, "target": 1.0}
-
-
-func _handle_of(id: StringName) -> int:
-	for h: int in _voices.keys():
-		if _voices[h]["id"] == id and float(_voices[h]["target"]) > 0.0 and manager.is_playing(h):
-			return h
-	return 0
-
-
 func describe() -> Dictionary:
 	return {"map_bed": String(_map_bed), "current": String(_current), "zones": _zones.size(), "voices": _voices.size()}
 
