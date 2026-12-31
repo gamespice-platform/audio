@@ -35,26 +35,18 @@ var reach_margin: float = 4.0
 var _bodies: Dictionary = {}
 ## The read-only empty state a missing body looks up as (no fresh dictionary per call).
 const _NONE: Dictionary[String, Variant] = {}
-## One ray query reused by [method surface_under], its exclude list rebuilt only when the body changes.
-var _ground_query: PhysicsRayQueryParameters3D = null
-var _ground_query_body: int = 0
 
-## GameSpice Sim's tick ([code]GSSimAudioSteps.slide_pass[/code]): it reads this node's settings by name, shapes and
-## carries every running loop, and calls [method _on_slide] for what happened. Without the library no slide plays.
-const NATIVE_CLASS := &"GSSimAudioSteps"
-const _Native := preload("res://addons/gs_audio/core/gs_audio_native.gd")
-## Overriding this one keeps the native tick; only the loops' level and pitch are asked of the script then.
-const CURVE_HOOKS: PackedStringArray = ["_shape"]
-## Overriding one of these keeps the native tick; a running loop is then shaped and carried by the script every tick.
-const VOICE_HOOKS: PackedStringArray = ["_ride", "surface_under"]
+## GameSpice Sim's tick ([code]GSSimAudioSteps.slide_pass[/code]): it reads this node's settings, [member manager] and
+## [member _bodies] by name and starts, shapes, carries and stops every loop. A subclass's own
+## [code]_shape(speed, loudness)[/code] (volume and pitch), [code]_sound_for(surface)[/code] with
+## [code]_sound_ids()[/code], [code]_ride[/code], [code]_stop[/code], [code]_on_slide[/code] or [method surface_under]
+## is asked instead of the stock answer. Without the library no slide plays.
 var _native: Object = null
 var _native_asked: bool = false
-# The class whose own [constant VOICE_HOOKS] the native tick stands for, and the one surface its loops have (empty: the
-# ground is asked every tick). Set in _init: a script that is its own member's default value is never freed.
-var _voice_script: Script
+# The one surface this class's loops have (empty: the ground is asked every tick). Set in _init.
 var _voice_surface: StringName = &""
-# Whether the native tick holds every body's `last` instead of [member _bodies] (loaded once by
-# [method _native_load], kept until the tracked set changes: [method _native_release]).
+# Whether the native tick holds every body's `last` instead of [member _bodies] (loaded once, kept
+# until the tracked set changes; [method native_sync] writes it back to be read).
 var _native_owns: bool = false
 var _native_keys: Array = []
 
@@ -64,158 +56,27 @@ var _native_keys: Array = []
 var reach_every: int = 30
 
 
-func _init() -> void:
-	_voice_script = GSAudioSlide
-
-
 ## Starts following a body. [param sliding] returns whether it slides now.
 func track(body: Node3D, sliding: Callable, opts: Dictionary = {}) -> void:
-	if body == null or _bodies.has(body):
-		return
-	if not _native_asked:
-		_bind_native()
-	_native_release()
-	var st: Dictionary[String, Variant] = {
-		"last": body.global_position if body.is_inside_tree() else Vector3.ZERO,
-		"handle": 0, "surface": &"", "sliding": sliding, "opts": opts,
-	}
-	_bodies[body] = st
+	body_track(body, sliding, opts)
 
 
 ## Follows exactly these bodies (dropping the rest), once a frame, like [method GSAudioFootsteps.keep].
 func keep(bodies: Array, sliding_of: Callable) -> void:
-	if _follows(bodies):
-		return
-	var seen := {}
-	for b: Variant in bodies:
-		if b is Node3D and is_instance_valid(b):
-			seen[b] = true
-			if not _bodies.has(b):
-				track(b, sliding_of.bind(b))
-	for b: Variant in _bodies.keys():
-		if seen.has(b):
-			continue
-		if is_instance_valid(b):
-			untrack(b)
-		else:
-			_drop_freed(b)
-
-
-# native-twin: GSSimAudioSteps.follows
-## Whether [param bodies] are exactly the bodies followed now (a [method keep] call's usual frame).
-func _follows(bodies: Array) -> bool:  # perf-lint: allow untyped_array keep() is handed an untyped Array of bodies
-	if not _native_asked:
-		_bind_native()
-	return _native != null and _native.follows(bodies, _bodies)
-
-
-## A freed owner can't ride the typed [signal slide_stopped], so its loop stops and no signal fires.
-func _drop_freed(body: Variant) -> void:
-	_native_release()
-	var st: Dictionary = _bodies.get(body, _NONE)  # perf-lint: allow untyped_array the tracked body's state
-	if manager != null and int(st.get("handle", 0)) != 0:
-		manager.stop(int(st["handle"]))
-	_bodies.erase(body)
+	body_keep(bodies, sliding_of)
 
 
 func untrack(body: Node3D) -> void:
-	_native_release()
-	_stop(body)
-	_bodies.erase(body)
+	body_untrack(body)
 
 
 func is_sliding(body: Node3D) -> bool:
 	return bool(_bodies.get(body, _NONE).get("on", false))
 
 
-## Whether [param sliding] is the stock question the native tick answers itself, from the probe [method _bind_curve] gave.
-func _native_surfer(_body: Node3D, _sliding: Callable) -> bool:
-	return false
-
-
-## Tells the native tick whose numbers shape the loops: this node's (1), or [method _shape] (0) when a subclass swaps it.
-func _bind_curve() -> void:
-	var curve := 0 if GSNativeHooks.overridden(self, GSAudioSlide, CURVE_HOOKS, "slide curve") else 1
-	_native.call(&"slide_setup", null, null, curve)
-
-
-## Makes the native tick, once a node, and leaves it the running loops: it then reads this node's settings, [member manager],
-## [member _bodies] (`handle`, `surface` and `opts` of each state) and [member _native_keys] by name, so a rename needs
-## gs-sim's too.
-func _bind_native() -> void:
-	_native_asked = true
-	_native = _Native.make(NATIVE_CLASS, &"slide_pass", 324)
-	if _native == null:
-		return
-	_bind_curve()
-	if not GSNativeHooks.overridden(self, _voice_script, VOICE_HOOKS, "slide voices"):
-		_native.call(&"slide_voices", self, GSAudioStock.surface_of, _voice_surface)
-
-
-## Writes the native tick's `last` positions back into [member _bodies] (it keeps holding them). A suite calls this
-## before reading [member _bodies].
-func native_sync() -> void:
-	if not _native_owns or _native == null:
-		return
-	var last: PackedVector3Array = _native.call(&"slide_last")
-	for i in mini(_native_keys.size(), last.size()):
-		var st: Dictionary = _bodies.get(_native_keys[i], {})
-		if not st.is_empty():
-			st["last"] = last[i]
-
-
-## Takes `last` back from the native tick before [member _bodies] changes; the next tick loads again.
-func _native_release() -> void:
-	if not _native_owns:
-		return
-	native_sync()
-	_native_owns = false
-	_native_keys = []
-
-
-var _slide_ids: Array[StringName] = []
-
-
-## Every loop [method _sound_for] can return, for [method reach_squared]; a subclass that swaps one swaps both.
-func _sound_ids() -> Array[StringName]:
-	if _slide_ids.is_empty():
-		_slide_ids.append(GSAudioStock.slide_id(&""))
-		for s: StringName in GSAudioStock.SURFACES:
-			_slide_ids.append(GSAudioStock.slide_id(s))
-	return _slide_ids
-
-
-## The loop to play on [param surface]; a subclass swaps it.
-func _sound_for(surface: StringName) -> StringName:
-	return GSAudioStock.slide_id(surface)
-
-
-## (volume, pitch) at [param speed] m/s; a subclass swaps the curve.
-func _shape(speed: float, loudness: float) -> Vector2:
-	var t := clampf((speed - quiet_speed) / maxf(full_speed - quiet_speed, 0.01), 0.0, 1.0)
-	return Vector2(t * volume * loudness, lerpf(1.0 - min_pitch_drop, 1.0, t) + 0.1 * maxf(speed / full_speed - 1.0, 0.0))
-
-
 ## The surface under a body: what the ground collider says, else [member default_surface].
 func surface_under(body: Node3D) -> StringName:
-	var world := body.get_world_3d()
-	if world != null:
-		if _ground_query == null:
-			_ground_query = PhysicsRayQueryParameters3D.new()
-		var q := _ground_query
-		q.from = body.global_position + Vector3.UP * 0.3
-		q.to = body.global_position + Vector3.DOWN * ground_probe
-		q.collision_mask = ground_mask
-		var id := body.get_instance_id()
-		if _ground_query_body != id:
-			_ground_query_body = id
-			q.exclude = [(body as CollisionObject3D).get_rid()] if body is CollisionObject3D else []
-		var hit := world.direct_space_state.intersect_ray(q)
-		if not hit.is_empty():
-			var s := GSAudioFootsteps.surface_of_collider(hit.get("collider"), int(hit.get("shape", -1)), surface_metas)
-			if s != &"":
-				return s
-	return GSAudioStock.surface_of(String(default_surface))
+	return ground_under(body)
 
 
 func describe() -> Dictionary:

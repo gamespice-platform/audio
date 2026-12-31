@@ -29,38 +29,14 @@ var min_normal_y: float = 0.02
 ## Physics layers the ramp probe sees.
 var mask: int = 0xFFFFFFFF
 
-const _Native := preload("res://addons/gs_audio/core/gs_audio_native.gd")
 ## GameSpice Sim's probe ([code]GSSimSurfProbe[/code]): the ray, the ramp test and the per-frame cache. Footsteps and the
-## surf glide share it through [method native_probe]. Without the library nobody surfs.
-const NATIVE_CLASS := &"GSSimSurfProbe"
-## Rules overriding this one are asked themselves, body by body.
-const HOOKS: PackedStringArray = ["is_surfing"]
+## surf glide share it through [method native_probe]. The library sets it by name.
 var _native: Object = null
-var _native_asked: bool = false
 
 
-## The probe [method is_surfing] asks (to be asked with [method native_args]), or null when an override answers.
+## The shared probe, or null when this class answers [method is_surfing] itself and is asked body by body.
 func native_probe() -> Object:
-	if not _native_asked:
-		_bind_native()
-	return _native
-
-
-## Makes the probe, once for these rules.
-func _bind_native() -> void:
-	_native_asked = true
-	if not GSNativeHooks.overridden(self, GSAudioSurfRules, HOOKS, "surf rules"):
-		_native = _Native.make(NATIVE_CLASS, &"is_surfing", 208)
-
-
-## [param out] filled with the native probe's arguments: probe, mask, min and max normal y.
-func native_args(out: PackedFloat64Array) -> PackedFloat64Array:
-	out.resize(4)
-	out[0] = probe
-	out[1] = float(mask)
-	out[2] = min_normal_y
-	out[3] = max_normal_y
-	return out
+	return GSSimSurfProbe.of_rules(self)
 
 
 ## Name, field, default, description and range of each cvar. A "max" of INF is no upper bound (volume, speeds and pitches are
@@ -136,14 +112,12 @@ func bind_cvars(add: Callable, flags: int = 0) -> Array:
 
 ## (volume, pitch) of the glide at [param speed] m/s.
 func shape(speed: float) -> Vector2:
-	var t := clampf((speed - quiet_speed) / maxf(full_speed - quiet_speed, 0.01), 0.0, 1.0)
-	return Vector2(t * volume, lerpf(pitch_low, pitch_high, t) + 0.05 * maxf(speed / maxf(full_speed, 0.01) - 1.0, 0.0))
+	return GSSimSurfProbe.glide(self, speed)
 
 
 ## Whether [param body] is on a surf ramp now (a ray down; cached for the physics frame).
 func is_surfing(body: Node3D) -> bool:
-	var native := native_probe()
-	return native != null and bool(native.call(&"is_surfing", body, probe, mask, min_normal_y, max_normal_y))
+	return GSSimSurfProbe.surfs(self, body)
 
 
 func describe() -> Dictionary:

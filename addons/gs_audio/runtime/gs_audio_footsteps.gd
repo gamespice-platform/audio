@@ -70,7 +70,6 @@ var _ids: Dictionary[StringName, Array] = {} # values are Array[StringName]
 var _gear_ids: Dictionary[StringName, Array] = {}
 # True while the step being played is a landing.
 var _landing: bool = false
-const _NO_IDS: Array[StringName] = []
 
 ## Metres from the manager's listener past which a body is not stepped at all: no ground
 ## ray, no [signal stepped], no play. 0 steps every body. Set it a little past the loudest
@@ -100,28 +99,19 @@ var _wet: Dictionary[Variant, bool] = {}
 # body -> {last: Vector3, travelled: float, air: float, grounded: bool, surface: StringName, opts}
 ## When set, a body on a surf ramp makes no steps or landings ([GSAudioSurf] plays its glide).
 var _bodies: Dictionary = {}
-## The read-only empty state a missing body looks up as (no fresh dictionary per call).
-const _NONE := {}
-var _ground_query: PhysicsRayQueryParameters3D = null
-var _ground_query_body: int = 0
 
-## GameSpice Sim's tick ([code]GSSimAudioSteps[/code]), which steps every body. Without the library no step plays.
-const _Native := preload("res://addons/gs_audio/core/gs_audio_native.gd")
-const NATIVE_CLASS := &"GSSimAudioSteps"
-## What names the ground under a step: a subclass overriding one is asked per step, else the native tick answers it.
-const GROUND_HOOKS: PackedStringArray = ["surface_under", "surface_of_collider"]
-## What plays a due step: a subclass overriding one is handed each step, else the native tick plays them itself.
-const PLAY_HOOKS: PackedStringArray = ["_step", "_land", "_gear_step", "_on_splash"]
+## GameSpice Sim's tick ([code]GSSimAudioSteps[/code]), which steps every body, names the ground and plays what is due,
+## reading this node's settings, [member manager], [member _bodies] and the sound tables by name. A subclass's own
+## [code]_step(body, state, loudness)[/code], [code]_land(body, state)[/code],
+## [code]_gear_step(body, opts, loudness)[/code] or [code]_on_splash(body, pos)[/code] is called instead of the stock
+## sound ([method stock_step] plays that one), and an override of [method surface_under] or
+## [method surface_of_collider] is asked per step.
 var _native: Object = null
 var _native_asked: bool = false
 # Whether the native tick holds the bodies' state (last, travelled, air, grounded) instead of [member _bodies]:
-# loaded once ([method _native_load]) and kept there until the tracked set changes ([method _native_release]).
+# loaded once and kept there until the tracked set changes ([method native_sync] writes it back to be read).
 var _native_owns: bool = false
 var _native_keys: Array = []
-## Whether the native tick plays what is due (no [constant PLAY_HOOKS] is overridden).
-var _native_plays: bool = false
-## The surface that came with the step being played (a StringName); null asks [method surface_under].
-var _ground: Variant = null
 
 
 ## A steps node wired with the usual defaults: the stock sounds the manager's catalogue lacks are added, the
@@ -162,220 +152,28 @@ func set_gear(body: Node3D, kind: StringName) -> void:
 ## `loudness` (scale), `grounded` (a Callable returning bool, for a body that is not a
 ## CharacterBody3D and knows better than a ray), `gear` (its class, unless [method set_gear] says).
 func track(body: Node3D, opts: Dictionary = {}) -> void:
-	if body == null:
-		return
-	if not _native_asked:
-		_bind_native()
-	_native_release()
-	_bodies[body] = {
-		"last": body.global_position if body.is_inside_tree() else Vector3.ZERO,
-		"travelled": 0.0, "air": 0.0, "grounded": true, "opts": opts,
-	}
+	body_track(body, opts, {})
 
 
 # hot-script: called when the set of bodies changes
 ## Tracks exactly these bodies: starts the new ones and drops the rest. For a game that
 ## holds its players in a dictionary and calls this once a frame with its values.
 func keep(bodies: Array, opts: Dictionary = {}) -> void:
-	if _follows(bodies):
-		return
-	var seen := {}
-	for b: Variant in bodies:
-		if b is Node3D and is_instance_valid(b):
-			seen[b] = true
-			if not _bodies.has(b):
-				track(b, opts)
-	for b: Variant in _bodies.keys():
-		if not seen.has(b):
-			_native_release()
-			_bodies.erase(b)
-			_wet.erase(b)
-			_gear.erase(b)
-
-
-# native-twin: GSSimAudioSteps.follows
-## Whether [param bodies] are exactly the bodies followed now (a [method keep] call's usual frame).
-func _follows(bodies: Array) -> bool:  # perf-lint: allow untyped_array keep() is handed an untyped Array of bodies
-	if not _native_asked:
-		_bind_native()
-	return _native != null and _native.follows(bodies, _bodies)
+	body_keep(bodies, opts)
 
 
 # hot-script: called when a body leaves
 func untrack(body: Node3D) -> void:
-	_native_release()
-	_bodies.erase(body)
-	_wet.erase(body)
-	_gear.erase(body)
-
-
-func is_tracking(body: Node3D) -> bool:
-	return _bodies.has(body)
+	body_untrack(body)
 
 
 func tracked_count() -> int:
 	return _bodies.size()
 
 
-## Makes the native tick, once a node, and has it name the ground. It reads this node's settings, [member manager],
-## [member _bodies] and the sound tables by name, so a rename needs gs-sim's too.
-func _bind_native() -> void:
-	_native_asked = true
-	_native = _Native.make(NATIVE_CLASS, &"steps_pass", 324)
-	if _native == null:
-		return
-	_native_plays = not GSNativeHooks.overridden(self, GSAudioFootsteps, PLAY_HOOKS, "footstep sounds")
-	if not GSNativeHooks.overridden(self, GSAudioFootsteps, GROUND_HOOKS, "footstep ground"):
-		_native.call(&"ground_names", self, GSAudioStock.surface_of)
-	_bind_surf()
-
-
-## Hands the native tick [member surf_rules] and their probe, or their own question when they override it.
-func _bind_surf() -> void:
-	var ask: Variant = null
-	if surf_rules != null:
-		ask = (surf_rules as GSAudioSurfRules).native_probe()
-		if ask == null:
-			ask = Callable(surf_rules, &"is_surfing")
-	_native.call(&"steps_setup", surf_rules, ask)
-
-
-## A due step of a node that overrides one of [constant PLAY_HOOKS], from the native tick; [param ground] is null when
-## [method surface_under] is asked.
-func _on_step(body: Node3D, loudness: float, ground: Variant, landed: bool) -> void:
-	var st: Dictionary = _bodies.get(body, _NONE)  # perf-lint: allow untyped_array the tracked body's state
-	if st.is_empty():
-		return
-	_ground = ground
-	if landed:
-		_land(body, st)
-	else:
-		_step(body, st, loudness)
-	_ground = null
-
-
-# hot-script: hands [member _wet] to GSSimAudioSteps once per load, not per tick
-## [param body] went into [member water] at [param pos].
-func _on_splash(body: Node3D, pos: Vector3) -> void:
-	if manager != null and _bodies.has(body):
-		manager.play_at(GSAudioStock.SPLASH_ID, pos, float(_bodies[body]["opts"].get("loudness", 1.0)))
-
-
-# hot-script: writes native state back only when the bodies change or a suite reads them
-## Writes the native tick's state back into [member _bodies] (it keeps holding it). A suite calls this before
-## reading [member _bodies].
-func native_sync() -> void:
-	if not _native_owns or _native == null:
-		return
-	var state: PackedFloat64Array = _native.call(&"steps_state")
-	for i in mini(_native_keys.size(), state.size() / 6):
-		var st: Dictionary = _bodies.get(_native_keys[i], {})
-		if st.is_empty():
-			continue
-		st["last"] = Vector3(state[i * 6], state[i * 6 + 1], state[i * 6 + 2])
-		st["travelled"] = state[i * 6 + 3]
-		st["air"] = state[i * 6 + 4]
-		st["grounded"] = state[i * 6 + 5] != 0.0
-	var wet: PackedByteArray = _native.call(&"splash_state")  # perf-lint: allow dynamic_call only on release or a suite read
-	for i in mini(_native_keys.size(), wet.size()):
-		if wet[i] != 0 and _bodies.has(_native_keys[i]):
-			_wet[_native_keys[i]] = wet[i] == 2
-
-
-## Takes the state back from the native tick before [member _bodies] changes; the next tick loads it again.
-func _native_release() -> void:
-	if not _native_owns:
-		return
-	native_sync()
-	_native_owns = false
-	_native_keys = []
-
-
-## Whether [param pos], or the ground [member water_reach] under it, is in [member water].
-func in_water(pos: Vector3) -> bool:
-	for box in water:
-		if box.has_point(pos) or box.has_point(pos + Vector3.DOWN * water_reach):
-			return true
-	return false
-
-
-# hot-script: once per landing event
-# A landing is a full step through [method _step], so an override of it hears landings too.
-func _land(body: Node3D, st: Dictionary) -> void: # perf-lint: allow untyped_array the tracked body's mixed-value state, as in _step
-	_landing = true
-	_step(body, st, 1.0)
-	_landing = false
-
-
-# hot-script: once per step event, not per tick: the stride is GSSimAudioSteps
-func _step(body: Node3D, st: Dictionary, loudness: float) -> void:
-	var opts: Dictionary = st["opts"]
-	var fast := loudness >= (walk_loudness + 1.0) * 0.5
-	loudness *= float(opts.get("loudness", 1.0))
-	var pos := body.global_position
-	if not water.is_empty() and in_water(pos):
-		stepped.emit(body, &"water", loudness)
-		if manager != null:
-			manager.play_at(GSAudioStock.WATER_RUN_ID if fast or _landing else GSAudioStock.WATER_STEP_ID, pos, loudness)
-			_gear_step(body, opts, loudness)
-		return
-	var surface: StringName = opts.get("surface", &"")
-	if surface == &"":
-		surface = _ground if _ground != null else surface_under(body)
-	var landing := _landing
-	stepped.emit(body, surface, loudness)
-	if manager != null:
-		var ids: Array[StringName] = _ids.get(surface, _NO_IDS)
-		if ids.is_empty():
-			ids = _load_ids(surface)
-		manager.play_at(ids[2 if landing else (1 if fast else 0)], pos, loudness)
-		_gear_step(body, opts, loudness)
-
-
-## [walk, run, landing] ids of a surface, worked out the first time it is stepped on.
-func _load_ids(surface: StringName) -> Array[StringName]:
-	var ids := GSAudioStock.surface_ids(surface, manager.catalogue)
-	_ids[surface] = ids
-	return ids
-
-
-## [others', own] gear ids of a class, worked out the first time it is heard.
-func _load_gear_ids(kind: StringName) -> Array[StringName]:
-	var ids := GSAudioStock.gear_ids(kind)
-	_gear_ids[kind] = ids
-	return ids
-
-
-# hot-script: once per step event, after a hard distance cull
-## The rustle of what a body carries, on its step: nothing for `none`, or for another body past
-## [member gear_distance].
-func _gear_step(body: Node3D, opts: Dictionary, loudness: float) -> void: # perf-lint: allow untyped_array the tracked body's mixed-value state, as in _step
-	var own := body == local_body
-	var pos := body.global_position
-	if not own and gear_distance > 0.0 \
-			and manager.listener_position.distance_squared_to(pos) > gear_distance * gear_distance:
-		return
-	var kind: StringName = &""
-	if gear_of.is_valid():
-		kind = gear_of.call(body)  # perf-lint: allow dynamic_call once per audible step event
-	if kind == &"":
-		kind = _gear.get(body, opts.get("gear", default_gear))
-	if kind == &"none" or kind == &"":
-		return
-	var ids: Array[StringName] = _gear_ids.get(kind, _NO_IDS)
-	if ids.is_empty():
-		ids = _load_gear_ids(kind)
-	manager.play_at(ids[1 if own else 0], pos, loudness)
-
-
 ## The surface under a body: what the ground collider says, else [member default_surface].
 func surface_under(body: Node3D) -> StringName:
-	var hit := _ground_hit(body)
-	if not hit.is_empty():
-		var s := surface_of_collider(hit.get("collider"), int(hit.get("shape", -1)), surface_metas)
-		if s != &"":
-			return s
-	return GSAudioStock.surface_of(String(default_surface))
+	return ground_under(body)
 
 
 ## What a collider says it is made of: the hit shape's `surface` meta, then `surface` meta on
@@ -387,55 +185,7 @@ func surface_under(body: Node3D) -> StringName:
 static func surface_of_collider(
 	collider: Object, shape_index: int = -1, metas: Array[StringName] = [&"surface", &"gs_fps_surface"]
 ) -> StringName:
-	if shape_index >= 0 and collider is CollisionObject3D:
-		var body := collider as CollisionObject3D
-		var owner_id := body.shape_find_owner(shape_index)
-		var shape_node := body.shape_owner_get_owner(owner_id) as Node if owner_id >= 0 else null
-		if shape_node != null:
-			for key in metas:
-				if shape_node.has_meta(key):
-					var from_shape := GSAudioStock.surface_of(str(shape_node.get_meta(key)))
-					if from_shape != &"":
-						return from_shape
-	var node := collider as Node
-	var depth := 0
-	while node != null and depth < 4:
-		for key in metas:
-			if node.has_meta(key):
-				var s := GSAudioStock.surface_of(str(node.get_meta(key)))
-				if s != &"":
-					return s
-		for g in node.get_groups():
-			var gs := String(g)
-			if gs.begins_with("surface_"):
-				var s := GSAudioStock.surface_of(gs.trim_prefix("surface_"))
-				if s != &"":
-					return s
-		var by_name := GSAudioStock.surface_of(String(node.name))
-		if by_name != &"":
-			return by_name
-		node = node.get_parent()
-		depth += 1
-	return &""
-
-
-func _ground_hit(body: Node3D) -> Dictionary:
-	var world := body.get_world_3d()
-	if world == null:
-		return _NONE
-	var pos := body.global_position
-	# One query reused for every ray (a ray per body per tick otherwise allocates an object and an array each time).
-	if _ground_query == null:
-		_ground_query = PhysicsRayQueryParameters3D.new()
-	var q := _ground_query
-	q.from = pos + Vector3.UP * 0.3
-	q.to = pos + Vector3.DOWN * ground_probe
-	q.collision_mask = ground_mask
-	var id := body.get_instance_id()
-	if _ground_query_body != id:
-		_ground_query_body = id
-		q.exclude = [(body as CollisionObject3D).get_rid()] if body is CollisionObject3D else []
-	return world.direct_space_state.intersect_ray(q)
+	return GSSimBodyAudioNode.collider_surface(collider, shape_index, metas)
 
 
 func describe() -> Dictionary:
