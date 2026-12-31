@@ -152,29 +152,6 @@ func _bind_native() -> void:
 		_native.call(&"slide_voices", self, GSAudioStock.surface_of, _voice_surface)
 
 
-## What happened to [param body], from the native tick: 0 freed or out of the tree, 1 out of reach, 3 it slides and its
-## loop starts, moves to another surface or is shaped by an override, 4 it stopped. Returns whether it slides on.
-func _on_slide(body: Variant, code: int, pos: Vector3, speed: float, curved: bool, level: float, pitch: float) -> bool:
-	if not is_instance_valid(body):
-		_drop_freed(body)
-		return false
-	var st: Dictionary = _bodies.get(body, _NONE)  # perf-lint: allow untyped_array the tracked body's state
-	if st.is_empty():
-		return false
-	match code:
-		0:
-			_native_release()
-			_bodies.erase(body)
-			return false
-		1:
-			_out_of_reach(body)
-		4:
-			_stop(body)
-		_:
-			_ride(body, st, pos, speed, curved, level, pitch)
-	return bool(st.get("on", false))
-
-
 ## Writes the native tick's `last` positions back into [member _bodies] (it keeps holding them). A suite calls this
 ## before reading [member _bodies].
 func native_sync() -> void:
@@ -194,67 +171,6 @@ func _native_release() -> void:
 	native_sync()
 	_native_owns = false
 	_native_keys = []
-
-
-## [member reach] squared as this frame uses it; 0 when every body is asked (no manager, no catalogue,
-## a loop with no max_distance, or [member reach] 0).
-func reach_squared() -> float:
-	if reach > 0.0:
-		return reach * reach
-	if reach == 0.0 or manager == null or manager.catalogue == null:
-		return 0.0
-	var far := 0.0
-	for id: StringName in _sound_ids():
-		var def := manager.catalogue.find(id)
-		if def == null:
-			continue
-		if def.max_distance <= 0.0:
-			return 0.0
-		far = maxf(far, def.max_distance)
-	if far <= 0.0:
-		return 0.0
-	return (far + reach_margin) * (far + reach_margin)
-
-
-func _out_of_reach(body: Node3D) -> void:
-	var st: Dictionary = _bodies.get(body, _NONE)  # perf-lint: allow untyped_array the tracked body's state
-	if st.is_empty():
-		return
-	st["last"] = body.global_position
-	if bool(st.get("on", false)):
-		_stop(body)
-
-
-## A sliding body's loop this tick: started, moved to another surface's, or shaped and carried along. With
-## [param shaped_natively], [param level] (before the body's `loudness`) and [param pitch] stand for [method _shape].
-func _ride(body: Node3D, st: Dictionary[String, Variant], pos: Vector3, speed: float, shaped_natively: bool, level: float,
-		pitch: float) -> void:
-	var on: bool = st.get("on", false)
-	var opts: Dictionary = st["opts"]  # perf-lint: allow untyped_array the caller's own dictionary, read live as before
-	var surface: StringName = opts.get("surface", &"")
-	if surface == &"":
-		surface = surface_under(body)
-	if not on or surface != st["surface"]:
-		var restart := on
-		if restart and manager != null:
-			manager.stop(int(st["handle"]))
-		st["on"] = true
-		st["surface"] = surface
-		st["handle"] = 0
-		if not restart:
-			slide_started.emit(body, surface)
-	if manager == null:
-		return
-	var loudness := float(opts.get("loudness", 1.0))
-	var shaped := Vector2(level * loudness, pitch) if shaped_natively else _shape(speed, loudness)
-	var vol: float = shaped.x
-	var h: int = int(st["handle"])
-	if h != 0 and manager.shape(h, vol, shaped.y):
-		manager.move(h, pos)
-		return
-	if vol <= 0.0:
-		return
-	st["handle"] = manager.play_at(_sound_for(surface), pos, vol, shaped.y)
 
 
 var _slide_ids: Array[StringName] = []
@@ -278,17 +194,6 @@ func _sound_for(surface: StringName) -> StringName:
 func _shape(speed: float, loudness: float) -> Vector2:
 	var t := clampf((speed - quiet_speed) / maxf(full_speed - quiet_speed, 0.01), 0.0, 1.0)
 	return Vector2(t * volume * loudness, lerpf(1.0 - min_pitch_drop, 1.0, t) + 0.1 * maxf(speed / full_speed - 1.0, 0.0))
-
-
-func _stop(body: Node3D) -> void:
-	var st: Dictionary = _bodies.get(body, _NONE)  # perf-lint: allow untyped_array the tracked body's state
-	if st.is_empty() or not bool(st.get("on", false)):
-		return
-	if manager != null and int(st["handle"]) != 0:
-		manager.stop(int(st["handle"]))
-	st["handle"] = 0
-	st["on"] = false
-	slide_stopped.emit(body)
 
 
 ## The surface under a body: what the ground collider says, else [member default_surface].
