@@ -1,5 +1,5 @@
 class_name GSAmbience
-extends Node
+extends GSSimAmbienceNode
 
 ## A creepy-ambience layer: a mood is a set of looping beds plus sparse random one-shots, crossfaded when
 ## the mood changes. Quiet by default. Use: `amb.manager = m; amb.add_set_dir(dir); amb.set_mood(&"cave")`.
@@ -182,10 +182,6 @@ func _exit_tree() -> void:
 			manager.stop(h)
 	_voices.clear()
 	_timers.clear()
-
-
-func _process(delta: float) -> void:
-	advance(delta)
 
 
 ## Steps the layer by [param delta] seconds.

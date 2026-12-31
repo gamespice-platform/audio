@@ -1,5 +1,5 @@
 class_name GSAudioFootsteps
-extends Node
+extends GSSimBodyAudioNode
 
 ## Footsteps and gear rustle for every body that walks: the player, other players, bots. One node per game.
 ##
@@ -170,6 +170,8 @@ func set_gear(body: Node3D, kind: StringName) -> void:
 func track(body: Node3D, opts: Dictionary = {}) -> void:
 	if body == null:
 		return
+	if not _native_asked:
+		_bind_native()
 	_native_release()
 	_bodies[body] = {
 		"last": body.global_position if body.is_inside_tree() else Vector3.ZERO,
@@ -221,24 +223,6 @@ func tracked_count() -> int:
 	return _bodies.size()
 
 
-# native-twin: GSSimAudioSteps.steps_pass
-func _physics_process(delta: float) -> void:
-	if _bodies.is_empty():
-		return
-	if manager == null:
-		manager = GSRegistry.get_node_service(GSAudioManager.SERVICE) as GSAudioManager
-	if not _native_asked:
-		_bind_native()
-	if _native == null:
-		return
-	if not _native_owns:
-		_native_load()
-		_native_load_wet()
-	var since := GSFrameCost.now()
-	_native.steps_pass(self, delta, _native_plays)
-	GSFrameCost.add(&"footsteps", since)
-
-
 ## Makes the native tick, once a node, and has it name the ground. It reads this node's settings, [member manager],
 ## [member _bodies] and the sound tables by name, so a rename needs gs-sim's too.
 func _bind_native() -> void:
@@ -276,38 +260,7 @@ func _on_step(body: Node3D, loudness: float, ground: Variant, landed: bool) -> v
 	_ground = null
 
 
-## Hands every body's state to the native tick (the `grounded` option is read here, once).
-func _native_load() -> void:
-	_native_keys = _bodies.keys()
-	var state := PackedFloat64Array()
-	state.resize(_native_keys.size() * 6)
-	var grounded := Array()
-	grounded.resize(_native_keys.size())
-	for i in _native_keys.size():
-		var st: Dictionary = _bodies[_native_keys[i]]
-		var last: Vector3 = st["last"]
-		state[i * 6] = last.x
-		state[i * 6 + 1] = last.y
-		state[i * 6 + 2] = last.z
-		state[i * 6 + 3] = float(st["travelled"])
-		state[i * 6 + 4] = float(st["air"])
-		state[i * 6 + 5] = 1.0 if bool(st["grounded"]) else 0.0
-		var g: Variant = (st["opts"] as Dictionary).get("grounded")
-		grounded[i] = g if g is Callable else null
-	_native.call(&"steps_load", _native_keys, state, grounded)
-	_native_owns = true
-
-
 # hot-script: hands [member _wet] to GSSimAudioSteps once per load, not per tick
-func _native_load_wet() -> void:
-	var wet := PackedByteArray()
-	wet.resize(_native_keys.size())
-	for i in _native_keys.size():
-		if _wet.has(_native_keys[i]):
-			wet[i] = 2 if _wet[_native_keys[i]] else 1
-	_native.call(&"splash_load", wet)  # perf-lint: allow dynamic_call once per load, into Rust
-
-
 ## [param body] went into [member water] at [param pos].
 func _on_splash(body: Node3D, pos: Vector3) -> void:
 	if manager != null and _bodies.has(body):

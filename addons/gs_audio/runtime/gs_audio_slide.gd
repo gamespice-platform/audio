@@ -1,5 +1,5 @@
 class_name GSAudioSlide
-extends Node
+extends GSSimBodyAudioNode
 
 ## The scrape of a body sliding along the ground: one looping voice per sliding body, chosen by its
 ## surface (found as [GSAudioFootsteps] does; none set plays the generic scrape), louder and higher
@@ -72,6 +72,8 @@ func _init() -> void:
 func track(body: Node3D, sliding: Callable, opts: Dictionary = {}) -> void:
 	if body == null or _bodies.has(body):
 		return
+	if not _native_asked:
+		_bind_native()
 	_native_release()
 	var st: Dictionary[String, Variant] = {
 		"last": body.global_position if body.is_inside_tree() else Vector3.ZERO,
@@ -126,23 +128,6 @@ func is_sliding(body: Node3D) -> bool:
 	return bool(_bodies.get(body, _NONE).get("on", false))
 
 
-# native-twin: GSSimAudioSteps.slide_pass
-func _physics_process(delta: float) -> void:
-	if _bodies.is_empty():
-		return
-	if manager == null:
-		manager = GSRegistry.get_node_service(GSAudioManager.SERVICE) as GSAudioManager
-	if not _native_asked:
-		_bind_native()
-	if _native == null:
-		return
-	if not _native_owns:
-		_native_load()
-	var since := GSFrameCost.now()
-	_native.slide_pass(self, delta)
-	GSFrameCost.add(&"slide_sounds", since)
-
-
 ## Whether [param sliding] is the stock question the native tick answers itself, from the probe [method _bind_curve] gave.
 func _native_surfer(_body: Node3D, _sliding: Callable) -> bool:
 	return false
@@ -188,32 +173,6 @@ func _on_slide(body: Variant, code: int, pos: Vector3, speed: float, curved: boo
 		_:
 			_ride(body, st, pos, speed, curved, level, pitch)
 	return bool(st.get("on", false))
-
-
-## Hands every body's `last`, `on` and question to the native tick.
-func _native_load() -> void:
-	for b: Variant in _bodies.keys():
-		if not is_instance_valid(b):
-			_drop_freed(b)
-	_native_keys = _bodies.keys()
-	var n := _native_keys.size()
-	var last := PackedVector3Array()
-	last.resize(n)
-	var on := PackedByteArray()
-	on.resize(n)
-	var sliding := Array()
-	sliding.resize(n)
-	var surfer := PackedByteArray()
-	surfer.resize(n)
-	for i in n:
-		var b: Variant = _native_keys[i]
-		var st: Dictionary = _bodies[b]
-		last[i] = st["last"]
-		on[i] = 1 if bool(st.get("on", false)) else 0
-		sliding[i] = st["sliding"]
-		surfer[i] = 1 if (b is Node3D and _native_surfer(b, st["sliding"])) else 0
-	_native.call(&"slide_load", _native_keys, last, on, sliding, surfer)
-	_native_owns = true
 
 
 ## Writes the native tick's `last` positions back into [member _bodies] (it keeps holding them). A suite calls this

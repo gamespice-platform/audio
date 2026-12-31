@@ -1,5 +1,5 @@
 class_name GSAudioAmbience
-extends Node
+extends GSSimAmbienceNode
 
 ## The ambience layer: one bed for the map, and zones that swap it where the listener is.
 ##
@@ -139,15 +139,6 @@ func bed_at(point: Vector3) -> StringName:
 
 func _gain() -> float:
 	return level * drive * (_map_level if _map_level >= 0.0 else _profile_level)
-
-
-## The timed look for another bed, and the fades; [method _choose] is asked when the bed has to change or restart.
-# native-twin: GSSimAmbience.bed_step
-func _process(delta: float) -> void:
-	if manager == null:
-		manager = GSRegistry.get_node_service(GSAudioManager.SERVICE) as GSAudioManager
-	if manager != null and _native != null:
-		_native.bed_step(self, delta) # perf-lint: allow dynamic_call the library has no script type
 
 
 func _choose() -> void:
