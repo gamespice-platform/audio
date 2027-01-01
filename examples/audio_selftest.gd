@@ -754,7 +754,7 @@ func _test_native_overrides() -> void:
 	loud.stepped.connect(func(_b: Node3D, s: StringName, _l: float) -> void: heard.append(s))
 	for i in 120:
 		body.global_position += Vector3(4.0 / 60.0, 0, 0)
-		loud._physics_process(1.0 / 60.0)
+		loud.step_frame(1.0 / 60.0)
 	_check(not heard.is_empty() and heard.all(func(s: StringName) -> bool: return s == &"metal"), "an overridden surface_under names every step (%d)" % heard.size())
 	_check(FlatRules.new().native_probe() == null, "rules that answer is_surfing themselves are asked in script")
 	loud.free()
