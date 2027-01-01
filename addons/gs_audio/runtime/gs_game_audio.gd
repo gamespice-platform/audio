@@ -285,6 +285,7 @@ func attached_counts() -> Vector2i:
 	return Vector2i(_idle_voices.size(), _all_voices.size())
 
 
+# hot-script: rules runs at load, on an event or for tools. Per-tick work here: WRITE IT IN RUST.
 func _take_voice() -> AudioStreamPlayer3D:
 	while not _idle_voices.is_empty():
 		var idle: AudioStreamPlayer3D = _idle_voices.pop_back()

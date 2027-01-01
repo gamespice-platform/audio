@@ -110,6 +110,7 @@ static func _warm_has(key: String) -> bool:
 	return false
 
 
+# hot-script: rules runs at load, on an event or for tools. Per-tick work here: WRITE IT IN RUST.
 static func _warm_tick() -> void:
 	warm_step(warm_usec)
 

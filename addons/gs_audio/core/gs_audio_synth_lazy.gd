@@ -37,6 +37,7 @@ static func pending() -> int:
 
 
 ## Bakes queued entries for at most [param usec] of this frame (-1: all of them).
+# hot-script: rules runs at load, on an event or for tools. Per-tick work here: WRITE IT IN RUST.
 static func step(usec: int) -> void:
 	if GSSimSynth.bake_queue(_queue, usec):
 		clear()
@@ -54,5 +55,6 @@ static func clear() -> void:
 		tree.process_frame.disconnect(_tick)
 
 
+# hot-script: rules runs at load, on an event or for tools. Per-tick work here: WRITE IT IN RUST.
 static func _tick() -> void:
 	step(GSAudioSynth.warm_usec)

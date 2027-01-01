@@ -201,6 +201,7 @@ func _exit_tree() -> void:
 ## caller's scale is *information*: the size of the thing that was eaten, how charged a
 ## shot was, how fast something was going when it hit. Folding them into one setting means
 ## a game that wants to say something with pitch has to give up the variation to do it.
+# hot-script: hook asked by gs-sim only where a game overrides it. Per-tick work here: WRITE IT IN RUST.
 func play(id: StringName, volume_scale: float = 1.0, pitch_scale: float = 1.0) -> int:
 	return desk.start(id, Vector3.ZERO, false, volume_scale, pitch_scale) if desk != null else 0
 
