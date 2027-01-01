@@ -62,5 +62,7 @@ extends RefCounted
 #     advance(body, delta) of the steps and slides, out_of_reach(), GSAudioSurfRules.is_ramp_normal() and frame_hit().
 # 41: GSAudioFootsteps.snow_depth, footprints, clear_footprints(): snow underfoot sounds and prints (GameSpice Sim 310).
 # 42: GSAudioManager.frame, _make_frame(): the drawn frame runs in a GameSpice Sim node (404); the manager has no _process.
-const LEVEL := 42
-const OLDEST := 1
+# 43: Gone with the move into GameSpice Sim (needs 1129): GSAmbienceMood.assign_ids, GSAudioSurfRules.native_args and
+#     bind_native_voice on the manager and the sinks.
+const LEVEL := 43
+const OLDEST := 43
