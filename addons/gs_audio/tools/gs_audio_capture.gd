@@ -7,9 +7,9 @@ extends SceneTree
 ##     -- --out=/tmp/mix.wav --seconds=40 [--scene=res://main.tscn] [--no-walk] [--fire]
 ## [/codeblock]
 ##
-## [b]Under xvfb, never headless and never Movie Maker.[/b] Both run the Dummy audio driver,
-## where [method GSAudioSink.device_present] is false and GameSpice Audio plays nothing at all, so a
-## recording of either is silence that proves nothing. xvfb gives a real driver.
+## [b]Under xvfb, never headless.[/b] A headless run has the Dummy audio driver, where
+## [method GSAudioSink.device_present] is false and GameSpice Audio plays nothing at all, so a recording of it
+## is silence that proves nothing. xvfb gives a real driver. (Movie Maker's own mix does have the sounds.)
 ##
 ## [b]Recorded off the Master bus, after everything on it.[/b] An [AudioEffectRecord] is
 ## moved to the end of Master's chain when recording starts, because a game's setup adds the

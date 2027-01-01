@@ -83,7 +83,7 @@ A green run prints "3 ObjectDB instances were leaked at exit": `--verbose` names
 - `SceneTree.process_frame` fires before `Node._process`; a test must not await a frame to see `_process` run. [history](docs/history.md#a-pause-menu-silenced-the-game)
 
 - Ambience stays quiet unless a map asks: check a change with `tools/ambience_levels.gd` in every game (a computed table, not a capture). [ambience](docs/ambience.md#measuring-the-ambience-bus-headless)
-- Measure a level with `addons/gs_audio/tools/loudness.sh` under xvfb, never headless or Movie Maker (Dummy driver, null sink, silence). [loudness](docs/loudness.md#measuring-addonsdot_audiotoolsloudnesssh)
+- Measure a level with `addons/gs_audio/tools/loudness.sh` under xvfb, never headless (Dummy driver, null sink, silence). [loudness](docs/loudness.md#measuring-addonsdot_audiotoolsloudnesssh)
 - Trust a level only from a run whose `capture camera:` line shows the local player moving; a game the stand-in cannot play brings `tools/loudness_pilot.gd` (`drive(capture, ms)` through the capture's `key`/`turn`/`click`/`point`, never moving a body). [loudness](docs/loudness.md#measuring-addonsdot_audiotoolsloudnesssh)
 - Set a game's level in its catalogue; `limit_master` is a backstop (not on the web: sample playback runs no bus effects) and `loudness_trim_db` a measured nudge added to every voice's gain. [loudness](docs/loudness.md#how-it-is-held)
 - A web page loads `web/gs_audio_ceiling.js` before the engine: the browser's limiter, since the engine's does not run there. [loudness](docs/loudness.md#the-browsers-ceiling)

@@ -108,12 +108,13 @@ func usage() -> Dictionary:
 	return {"playing": 0, "capacity": 0}
 
 
-## Whether there is a real output device.
+## Whether what is played goes anywhere: a real output device, or a movie being written.
 ##
-## [b]`AudioServer.get_driver_name()` is the only honest question.[/b] Everything else the
-## engine reports about audio is plausible on a machine with none.
+## [b]`AudioServer.get_driver_name()` is the only honest question about a device.[/b] Everything else the
+## engine reports about audio is plausible on a machine with none. Movie Maker (`--write-movie`) also runs the
+## Dummy driver, but writes its mix into the movie, so there the sounds are played.
 static func device_present() -> bool:
-	return AudioServer.get_driver_name() != "Dummy"
+	return AudioServer.get_driver_name() != "Dummy" or OS.has_feature("movie")
 
 
 func sink_name() -> String:
