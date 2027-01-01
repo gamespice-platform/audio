@@ -20,6 +20,7 @@ func _init(kind: int, salt: int, stock: bool, recipe: Array) -> void:
 
 
 ## Queues [param entry] for the per-frame bake.
+# hot-script: rules runs once per sound. Per-tick work here: WRITE IT IN RUST.
 static func enqueue(entry: RefCounted) -> void:
 	_queue.append(entry)
 	if _connected:
