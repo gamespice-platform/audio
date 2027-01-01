@@ -261,7 +261,7 @@ func _load_stream(path: String) -> AudioStream:
 ## Plays [param stream] from a voice attached to [param from], which it follows, carrying
 ## [param max_distance] metres. The voice comes from a pool and returns to it when it finishes.
 ## Returns the voice, or null when there was nothing to play.
-func play_attached(
+func play_attached(  # hot-script: rules runs on an event: one sound straight to the native desk. Per-tick work here: WRITE IT IN RUST.
 	from: Node3D, stream: AudioStream, max_distance: float, unit_size: float,
 	offset: Vector3 = Vector3.ZERO, bus: StringName = &"SFX", voice_name: StringName = &"Voice"
 ) -> AudioStreamPlayer3D:

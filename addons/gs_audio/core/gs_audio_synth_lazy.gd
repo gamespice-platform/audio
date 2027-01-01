@@ -42,6 +42,7 @@ static func step(usec: int) -> void:
 
 
 ## Drops the queue (entries already handed out still bake on their first play).
+# hot-script: rules runs once at load or setup: teardown. Per-tick work here: WRITE IT IN RUST.
 static func clear() -> void:
 	_queue.clear()
 	if not _connected:
