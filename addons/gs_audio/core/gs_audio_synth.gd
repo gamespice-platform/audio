@@ -121,6 +121,7 @@ static func voice(kind: Voice) -> AudioStreamWAV:
 ## is byte-identical on every machine and every run. That is what makes it something a
 ## suite can assert about rather than listen to — and it is the same reason
 ## [GSAudioDef.pitch_min] is documented as deterministic when a stream is supplied.
+# hot-script: rules runs when a sound is baked, placed or started. Per-tick work here: WRITE IT IN RUST.
 static func bake(
 	from_hz: float,
 	to_hz: float,
@@ -187,6 +188,7 @@ static func _stock_file(kind: int, salt: int, stock: bool) -> AudioStream:
 	return load(path) as AudioStream
 
 
+# hot-script: rules runs when a sound is baked, placed or started. Per-tick work here: WRITE IT IN RUST.
 static func _stock_path(kind: int, salt: int, stock: bool) -> String:
 	if not stock or not STOCK_VOICES.has(kind):
 		return ""

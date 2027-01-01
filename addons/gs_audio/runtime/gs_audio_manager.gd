@@ -210,6 +210,7 @@ func play(id: StringName, volume_scale: float = 1.0, pitch_scale: float = 1.0) -
 ##
 ## The XZ convention is the family's: GameSpice NPC maps a 2D world onto that plane so its
 ## senses, steering and navigation run unchanged, and one request shape then serves both.
+# hot-script: rules runs when a sound is baked, placed or started. Per-tick work here: WRITE IT IN RUST.
 func play_at(
 	id: StringName, position: Vector3, volume_scale: float = 1.0, pitch_scale: float = 1.0
 ) -> int:
@@ -217,6 +218,7 @@ func play_at(
 
 
 ## Plays a sound at a 2D position, on the XZ plane.
+# hot-script: rules runs when a sound is baked, placed or started. Per-tick work here: WRITE IT IN RUST.
 func play_at_2d(
 	id: StringName, position: Vector2, volume_scale: float = 1.0, pitch_scale: float = 1.0
 ) -> int:
@@ -384,6 +386,7 @@ func _apply_duck() -> void:
 	GSSimAudioDesk.apply_duck(self)
 
 
+# hot-script: rules runs when a sound is baked, placed or started. Per-tick work here: WRITE IT IN RUST.
 func _tween_duck(idx: int, target: float, seconds: float) -> void:
 	GSSimAudioDesk.tween_duck(self, idx, target, seconds)
 

@@ -20,6 +20,6 @@ func keep_surfers(bodies: Array) -> void:
 	body_keep_surfers(bodies)
 
 
-# hot-script: the override point; the native tick answers it itself until a subclass overrides it
+# hot-script: hook the override point; the native tick answers it itself until a subclass overrides it. Per-tick work here: WRITE IT IN RUST.
 func _is_surfer(b: Node3D) -> bool:
 	return rules.enabled and rules.is_surfing(b)

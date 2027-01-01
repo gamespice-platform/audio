@@ -62,6 +62,7 @@ static func make_placed_def(
 ## Adds a row set as placed defs (`GSPropBodySounds.rows()`, `GSPlayerDeathSounds.rows()`, or rows of
 ## `{id, path, variants, gain_db, cooldown_ms, pitch_min, pitch_max}`; with [param max_distance] 0 or
 ## less each row's own `distance` is its reach). Returns how many were added.
+# hot-script: rules runs when a sound is baked, placed or started. Per-tick work here: WRITE IT IN RUST.
 static func add_rows(
 	c: GSAudioCatalogue, rows: Array[Dictionary], max_distance: float, unit_size: float, concurrent: int, priority: int
 ) -> int:

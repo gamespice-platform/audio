@@ -74,6 +74,7 @@ func fire(id: StringName, at: Vector3, suppressed := false, volume_scale := 1.0)
 
 
 ## Plays the layers whose delay is up.
+# hot-script: hook the native tick asks it only where a game overrides it. Per-tick work here: WRITE IT IN RUST.
 func advance(delta: float) -> void:
 	advance_layers(delta)
 

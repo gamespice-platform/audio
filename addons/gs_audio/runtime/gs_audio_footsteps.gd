@@ -182,6 +182,7 @@ func surface_under(body: Node3D) -> StringName:
 ##
 ## [param shape_index] is the hit's shape: one static body built of many boxes (a map built
 ## from a document) names each box's surface on its [CollisionShape3D], which is asked first.
+# hot-script: rules runs once per collider; the native step keeps the answer. Per-tick work here: WRITE IT IN RUST.
 static func surface_of_collider(
 	collider: Object, shape_index: int = -1, metas: Array[StringName] = [&"surface", &"gs_fps_surface"]
 ) -> StringName:
