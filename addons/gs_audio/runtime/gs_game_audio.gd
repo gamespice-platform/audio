@@ -288,11 +288,8 @@ func attached_counts() -> Vector2i:
 
 # hot-script: rules runs at load, on an event or for tools. Per-tick work here: WRITE IT IN RUST.
 func _take_voice() -> AudioStreamPlayer3D:
-	while not _idle_voices.is_empty():
-		var idle: AudioStreamPlayer3D = _idle_voices.pop_back()
-		if is_instance_valid(idle) and idle.get_parent() == null:
-			return idle
-	return _create_voice()
+	var idle: AudioStreamPlayer3D = GSSimVoicePool.take(_idle_voices)
+	return idle if idle != null else _create_voice()
 
 
 func _create_voice() -> AudioStreamPlayer3D:
