@@ -249,7 +249,8 @@ func stop_id(id: StringName) -> void:
 
 
 func stop_all() -> void:
-	sink.stop_all()
+	if sink != null:
+		sink.stop_all()
 	_playing.clear()
 	_voice_base.clear()
 	_concurrent.clear()

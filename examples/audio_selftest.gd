@@ -338,6 +338,12 @@ func _test_limits() -> void:
 func _test_fade_timer() -> void:
 	_section("A fade finishes its voice, and a freed manager is not called back")
 
+	var bare := GSAudioManager.new()
+	bare._music_handle = 7
+	bare.stop_all()
+	_check(bare._music_handle == 0, "stop_all before there is a sink still clears the books")
+	bare.free()
+
 	var m := _manager(_catalogue(), 4)
 	m.sink = GSAudioSinkGodot.new(m, 4)
 	m._playing[7] = &"rifle"
